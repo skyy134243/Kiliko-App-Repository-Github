@@ -1,6 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import gsap from 'gsap';
+import {
+  CheckCircle2,
+  Inbox,
+  Clock,
+  ClipboardList,
+  FileText,
+  Search,
+  GraduationCap,
+  School,
+  Mail,
+  User as UserIcon,
+  Phone,
+  Bell,
+  X,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Assignment, Submission } from '../../types';
 import { checkClearanceEligibility } from '../../services/clearanceService';
@@ -382,7 +397,9 @@ export const SiswaDashboard: React.FC<SiswaDashboardProps> = ({
 
                 {filterBySearch(unfinishedTasks).length === 0 && (
                   <div className="text-center py-12">
-                    <span className="text-5xl mb-4 block">🎉</span>
+                    <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+                      <CheckCircle2 className="w-8 h-8" />
+                    </div>
                     <h3 className="text-base font-bold text-slate-800">Semua tugas sudah dikerjakan!</h3>
                     <p className="text-xs text-slate-500 mt-1">Tidak ada tugas yang menunggu untuk kelas Anda.</p>
                   </div>
@@ -403,7 +420,9 @@ export const SiswaDashboard: React.FC<SiswaDashboardProps> = ({
                 <h2 className="text-lg font-black text-slate-900">Riwayat Tugas</h2>
                 {completedTasks.length === 0 ? (
                   <div className="text-center py-12">
-                    <span className="text-5xl mb-4 block">📭</span>
+                    <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                      <Inbox className="w-8 h-8" />
+                    </div>
                     <h3 className="text-base font-bold text-slate-800">Belum ada riwayat</h3>
                     <p className="text-xs text-slate-500 mt-1">Tugas yang sudah dikumpulkan atau dinilai akan muncul di sini.</p>
                   </div>
@@ -441,7 +460,7 @@ export const SiswaDashboard: React.FC<SiswaDashboardProps> = ({
                         )}
                         {sub.status === 'DIKUMPULKAN' && (
                           <div className="bg-amber-50 rounded-xl p-2.5 mt-2 border border-amber-200 flex items-center gap-2">
-                            <span className="text-sm">⏳</span>
+                            <Clock className="w-4 h-4 text-amber-600" />
                             <span className="text-xs text-amber-700 font-medium">Menunggu pemeriksaan guru</span>
                           </div>
                         )}
@@ -474,7 +493,9 @@ export const SiswaDashboard: React.FC<SiswaDashboardProps> = ({
                     : 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200'
                 }`}>
                   <div className="flex items-start gap-3">
-                    <span className="text-3xl">{clearanceStatus.isEligible ? '✅' : '📋'}</span>
+                    <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 ${clearanceStatus.isEligible ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                      {clearanceStatus.isEligible ? <CheckCircle2 className="w-6 h-6" /> : <ClipboardList className="w-6 h-6" />}
+                    </div>
                     <div className="flex-1">
                       <h3 className={`font-bold text-sm ${clearanceStatus.isEligible ? 'text-emerald-800' : 'text-amber-800'}`}>
                         {clearanceStatus.isEligible
@@ -511,7 +532,17 @@ export const SiswaDashboard: React.FC<SiswaDashboardProps> = ({
                             : 'bg-amber-600 text-white hover:bg-amber-700'
                         }`}
                       >
-                        <span>{clearanceStatus.isEligible ? '📄 Unduh Surat Bebas Tugas' : '🔍 Cek Status Penjajakan'}</span>
+                        {clearanceStatus.isEligible ? (
+                          <>
+                            <FileText className="w-4 h-4" />
+                            <span>Unduh Surat Bebas Tugas</span>
+                          </>
+                        ) : (
+                          <>
+                            <Search className="w-4 h-4" />
+                            <span>Cek Status Penjajakan</span>
+                          </>
+                        )}
                       </motion.button>
                     </div>
                   </div>
@@ -545,15 +576,15 @@ export const SiswaDashboard: React.FC<SiswaDashboardProps> = ({
                   {/* Info rows */}
                   <div className="space-y-3">
                     {[
-                      { label: 'Status', value: 'Siswa Aktif', icon: '🎓' },
-                      { label: 'Kelas', value: currentUser.className || '-', icon: '🏫' },
-                      { label: 'Email', value: currentUser.email, icon: '✉️' },
-                      { label: 'Nama Orang Tua', value: currentUser.parentName || '-', icon: '👤' },
-                      { label: 'No. HP Orang Tua', value: currentUser.parentPhone || '-', icon: '📱' },
+                      { label: 'Status', value: 'Siswa Aktif', Icon: GraduationCap },
+                      { label: 'Kelas', value: currentUser.className || '-', Icon: School },
+                      { label: 'Email', value: currentUser.email, Icon: Mail },
+                      { label: 'Nama Orang Tua', value: currentUser.parentName || '-', Icon: UserIcon },
+                      { label: 'No. HP Orang Tua', value: currentUser.parentPhone || '-', Icon: Phone },
                     ].map((item) => (
                       <div key={item.label} className="flex items-center justify-between py-2.5 border-b border-slate-100 last:border-0">
                         <div className="flex items-center gap-2.5">
-                          <span className="text-sm">{item.icon}</span>
+                          <item.Icon className="w-4 h-4 text-cyan-600" />
                           <span className="text-xs text-slate-500">{item.label}</span>
                         </div>
                         <span className="text-xs font-semibold text-slate-800 text-right max-w-[55%] truncate">
@@ -606,14 +637,16 @@ export const SiswaDashboard: React.FC<SiswaDashboardProps> = ({
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">🔔</span>
+                  <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                    <Bell className="w-4 h-4" />
+                  </div>
                   <h3 className="font-bold text-slate-900 text-base">Notifikasi Siswa</h3>
                 </div>
                 <button
                   onClick={() => setShowNotificationModal(false)}
                   className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 

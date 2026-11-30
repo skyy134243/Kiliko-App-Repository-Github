@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Bot, CheckCircle2, FileEdit, AlertTriangle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { BotAttendanceAlert } from '../../types';
 
@@ -11,7 +12,7 @@ export const BKDashboardView: React.FC = () => {
     e.preventDefault();
     if (!selectedAlert) return;
     resolveBotAlert(selectedAlert.id, actionNotes || 'Sudah dipanggil ke ruang BK dan dilakukan pembinaan.');
-    alert('✓ Tindak lanjut berhasil dicatat! Status penanganan selesai.');
+    alert('Tindak lanjut berhasil dicatat! Status penanganan selesai.');
     setActionNotes('');
   };
 
@@ -24,8 +25,10 @@ export const BKDashboardView: React.FC = () => {
       <div className="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-6 rounded-2xl shadow-md border border-slate-800">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-2xl">🤖</span>
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-indigo-500/30 text-indigo-300 flex items-center justify-center">
+                <Bot className="w-5 h-5" />
+              </div>
               <h1 className="text-xl font-extrabold tracking-tight">
                 Dasbor Bot Absensi — Bimbingan Konseling (BK)
               </h1>
@@ -38,7 +41,7 @@ export const BKDashboardView: React.FC = () => {
           <div className="flex items-center gap-3">
             <div className="bg-rose-500/20 border border-rose-500/40 px-3.5 py-2 rounded-xl text-center">
               <span className="text-rose-300 text-[10px] font-bold uppercase tracking-wider block">
-                Mendesak (Alpa ≥ 3)
+                Mendesak (Alpa &ge; 3)
               </span>
               <span className="text-2xl font-black text-rose-400">{urgentCount}</span>
             </div>
@@ -99,11 +102,12 @@ export const BKDashboardView: React.FC = () => {
                       </span>
 
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded flex items-center gap-1 ${
                           isResolved ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                         }`}
                       >
-                        {isResolved ? '✓ Ditindaklanjuti' : 'Menunggu Tindak Lanjut'}
+                        {isResolved && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
+                        <span>{isResolved ? 'Ditindaklanjuti' : 'Menunggu Tindak Lanjut'}</span>
                       </span>
                     </div>
 
@@ -189,7 +193,7 @@ export const BKDashboardView: React.FC = () => {
               <form onSubmit={handleResolve} className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4">
                 <div>
                   <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5 mb-1">
-                    <span>📝</span>
+                    <FileEdit className="w-4 h-4 text-indigo-600" />
                     <span>Tindak Lanjut & Konseling Siswa (Guru BK):</span>
                   </h3>
                   <p className="text-[11px] text-slate-500 mb-3">
@@ -206,17 +210,21 @@ export const BKDashboardView: React.FC = () => {
                 </div>
 
                 {selectedAlert.resolvedAt && (
-                  <div className="text-[11px] text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
-                    ✓ Sudah ditindaklanjuti oleh <strong>{selectedAlert.resolvedByName}</strong> pada{' '}
-                    {new Date(selectedAlert.resolvedAt).toLocaleString('id-ID')}
+                  <div className="text-[11px] text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>
+                      Sudah ditindaklanjuti oleh <strong>{selectedAlert.resolvedByName}</strong> pada{' '}
+                      {new Date(selectedAlert.resolvedAt).toLocaleString('id-ID')}
+                    </span>
                   </div>
                 )}
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition"
+                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
                 >
-                  ✓ Simpan Catatan & Selesaikan Kasus Penanganan BK
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Simpan Catatan & Selesaikan Kasus Penanganan BK</span>
                 </button>
               </form>
             </div>

@@ -1,6 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import gsap from 'gsap';
+import {
+  Bell,
+  LogOut,
+  Search,
+  SlidersHorizontal,
+  FileText,
+  User as UserIcon,
+  Mail,
+  Building2,
+  School,
+  MapPin,
+  Sparkles,
+  Pin,
+  X,
+  CreditCard,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export interface TabItem {
@@ -15,7 +31,7 @@ export interface QuickCardItem {
   subtitle: string;
   tag?: string;
   statusBadge?: { label: string; color: string };
-  icon?: string;
+  icon?: React.ReactNode;
   onClick?: () => void;
 }
 
@@ -266,15 +282,15 @@ export const CanvaDashboardShell: React.FC<CanvaDashboardShellProps> = ({
 
                   <div className="space-y-3">
                     {[
-                      { label: 'Identitas / NIP / ID', value: currentUser.identifierNumber || '-', icon: '🆔' },
-                      { label: 'Email Kedinasan', value: currentUser.email || '-', icon: '✉️' },
-                      { label: 'Peran Sistem', value: roleBadge, icon: '🏛️' },
-                      { label: 'Kelas Pengampu', value: currentUser.className || (currentUser.homeroomClassId ? 'X-1 (Wali Kelas)' : 'Semua Kelas'), icon: '🏫' },
-                      { label: 'Sekolah Induk', value: 'SMAN 1 Kandangan (NPSN: 20511959)', icon: '📍' },
+                      { label: 'Identitas / NIP / ID', value: currentUser.identifierNumber || '-', Icon: CreditCard },
+                      { label: 'Email Kedinasan', value: currentUser.email || '-', Icon: Mail },
+                      { label: 'Peran Sistem', value: roleBadge, Icon: Building2 },
+                      { label: 'Kelas Pengampu', value: currentUser.className || (currentUser.homeroomClassId ? 'X-1 (Wali Kelas)' : 'Semua Kelas'), Icon: School },
+                      { label: 'Sekolah Induk', value: 'SMAN 1 Kandangan (NPSN: 20511959)', Icon: MapPin },
                     ].map((item) => (
                       <div key={item.label} className="flex items-center justify-between py-2.5 border-b border-slate-100 last:border-0">
                         <div className="flex items-center gap-2.5">
-                          <span className="text-sm">{item.icon}</span>
+                          <item.Icon className="w-4 h-4 text-cyan-600" />
                           <span className="text-xs text-slate-500">{item.label}</span>
                         </div>
                         <span className="text-xs font-semibold text-slate-800 text-right max-w-[55%] truncate">
@@ -323,8 +339,8 @@ export const CanvaDashboardShell: React.FC<CanvaDashboardShellProps> = ({
                       <div className="flex">
                         <div className="flex-1 p-4 sm:p-5">
                           <div className="flex items-center gap-2 mb-1.5">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">
-                              ⭐ Sorotan Utama
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">
+                              <Sparkles className="w-3 h-3" /> Sorotan Utama
                             </span>
                           </div>
                           <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-snug mb-1">
@@ -374,8 +390,8 @@ export const CanvaDashboardShell: React.FC<CanvaDashboardShellProps> = ({
                           className="canva-anim-card min-w-[190px] max-w-[210px] bg-cyan-50/70 hover:bg-cyan-100/70 rounded-2xl p-3.5 border border-cyan-200 shadow-xs cursor-pointer hover:shadow-md transition snap-start flex-shrink-0 flex flex-col justify-between"
                         >
                           <div>
-                            <div className="w-full h-12 bg-cyan-100/80 rounded-xl flex items-center justify-center mb-2.5">
-                              <span className="text-2xl">{item.icon || '📌'}</span>
+                            <div className="w-full h-12 bg-cyan-100/80 rounded-xl flex items-center justify-center mb-2.5 text-cyan-700">
+                              {item.icon || <Pin className="w-5 h-5" />}
                             </div>
                             {item.statusBadge && (
                               <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border inline-block mb-1.5 ${item.statusBadge.color}`}>
@@ -428,14 +444,16 @@ export const CanvaDashboardShell: React.FC<CanvaDashboardShellProps> = ({
             >
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">🔔</span>
+                  <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                    <Bell className="w-4 h-4" />
+                  </div>
                   <h3 className="font-bold text-slate-900 text-base">Notifikasi Kiliko.App</h3>
                 </div>
                 <button
                   onClick={() => setShowNotificationModal(false)}
                   className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition"
                 >
-                  ✕
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 

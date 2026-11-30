@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { PlusCircle, FileText, Calendar, BarChart3, Camera, Lock, Unlock, Save, Send } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Assignment, TaskType, TaskCategory, AttendanceStatus, QuizQuestion } from '../../types';
 import { simulateAiOcrExtraction } from '../../services/ocrSimulation';
@@ -102,7 +103,7 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
     }));
 
     recordClassAttendance(attDate, attPeriod, attSubjectId, records);
-    alert('✓ Absensi berhasil disimpan! Bot absensi telah memeriksa ketidakhadiran siswa.');
+    alert('Absensi berhasil disimpan! Bot absensi telah memeriksa ketidakhadiran siswa.');
   };
 
   // Trigger AI OCR extraction for MC
@@ -152,7 +153,7 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
       questions: taskType === 'PILIHAN_GANDA' ? quizQuestions : undefined,
     });
 
-    alert('✓ Tugas berhasil dipublikasikan ke siswa!');
+    alert('Tugas berhasil dipublikasikan ke siswa!');
     setTitle('');
     setDescription('');
     setQuizQuestions([]);
@@ -168,7 +169,7 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
   const handleSaveGrade = () => {
     if (!activeSubmission) return;
     gradeSubmission(activeSubmission.id, inputScore, inputFeedback);
-    alert('✓ Nilai berhasil disimpan dan langsung masuk ke tabel nilai kelas!');
+    alert('Nilai berhasil disimpan dan langsung masuk ke tabel nilai kelas!');
   };
 
   return (
@@ -177,43 +178,47 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
       <div className="flex border-b border-slate-200 gap-6">
         <button
           onClick={() => handleTabSwitch('buat-tugas')}
-          className={`pb-3 text-sm font-bold border-b-2 transition ${
+          className={`pb-3 text-sm font-bold border-b-2 transition flex items-center gap-1.5 ${
             activeTab === 'buat-tugas'
               ? 'border-cyan-600 text-cyan-700'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          ➕ Buat Tugas Baru
+          <PlusCircle className="w-4 h-4" />
+          <span>Buat Tugas Baru</span>
         </button>
         <button
           onClick={() => handleTabSwitch('koreksi')}
-          className={`pb-3 text-sm font-bold border-b-2 transition ${
+          className={`pb-3 text-sm font-bold border-b-2 transition flex items-center gap-1.5 ${
             activeTab === 'koreksi'
               ? 'border-cyan-600 text-cyan-700'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          📑 Riwayat & Koreksi Tugas
+          <FileText className="w-4 h-4" />
+          <span>Riwayat & Koreksi Tugas</span>
         </button>
         <button
           onClick={() => handleTabSwitch('absensi')}
-          className={`pb-3 text-sm font-bold border-b-2 transition ${
+          className={`pb-3 text-sm font-bold border-b-2 transition flex items-center gap-1.5 ${
             activeTab === 'absensi'
               ? 'border-cyan-600 text-cyan-700'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          📅 Input Absensi Kelas
+          <Calendar className="w-4 h-4" />
+          <span>Input Absensi Kelas</span>
         </button>
         <button
           onClick={() => handleTabSwitch('tabel-nilai')}
-          className={`pb-3 text-sm font-bold border-b-2 transition ${
+          className={`pb-3 text-sm font-bold border-b-2 transition flex items-center gap-1.5 ${
             activeTab === 'tabel-nilai'
               ? 'border-cyan-600 text-cyan-700'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          📊 Tabel Nilai Tugas
+          <BarChart3 className="w-4 h-4" />
+          <span>Tabel Nilai Tugas</span>
         </button>
       </div>
 
@@ -295,10 +300,10 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
                   onChange={(e) => setTaskType(e.target.value as TaskType)}
                   className="w-full text-xs p-2.5 rounded-lg border border-indigo-200 bg-indigo-50/50 font-bold text-indigo-900"
                 >
-                  <option value="LKPD_ESAI">📝 LKPD / Esai (Foto Jawaban Fisik)</option>
-                  <option value="PILIHAN_GANDA">⚡ Pilihan Ganda (Auto-Grade + AI OCR)</option>
-                  <option value="PRAKTIKUM">🔬 Praktikum</option>
-                  <option value="KELOMPOK">👥 Tugas Kelompok (Folder Kolektif)</option>
+                  <option value="LKPD_ESAI">LKPD / Esai (Foto Jawaban Fisik)</option>
+                  <option value="PILIHAN_GANDA">Pilihan Ganda (Auto-Grade + AI OCR)</option>
+                  <option value="PRAKTIKUM">Praktikum</option>
+                  <option value="KELOMPOK">Tugas Kelompok (Folder Kolektif)</option>
                 </select>
               </div>
 
@@ -316,7 +321,7 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
                         : 'bg-white border-slate-200 text-slate-500'
                     }`}
                   >
-                    <span>🔴</span>
+                    <span className="w-2 h-2 rounded-full bg-rose-500"></span>
                     <span>Tugas Tenggat (Syarat Bebas Tugas)</span>
                   </button>
 
@@ -329,7 +334,7 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
                         : 'bg-white border-slate-200 text-slate-500'
                     }`}
                   >
-                    <span>⚪</span>
+                    <span className="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span>Tugas Biasa</span>
                   </button>
                 </div>
@@ -364,9 +369,9 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
                     type="button"
                     disabled={isExtractingOcr}
                     onClick={handleAiExtract}
-                    className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1"
+                    className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5"
                   >
-                    <span>📷</span>
+                    <Camera className="w-3.5 h-3.5" />
                     <span>{isExtractingOcr ? 'Memproses AI...' : 'Simulasi Foto Buku & Extract AI'}</span>
                   </button>
                 </div>
@@ -412,7 +417,8 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
                             : 'bg-amber-500 text-white hover:bg-amber-600 animate-pulse'
                         }`}
                       >
-                        <span>{isAnswerKeyLocked ? '🔒 Kunci Jawaban Terkunci' : '🔓 Kunci Jawaban Sekarang'}</span>
+                        {isAnswerKeyLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                        <span>{isAnswerKeyLocked ? 'Kunci Jawaban Terkunci' : 'Kunci Jawaban Sekarang'}</span>
                       </button>
                     </div>
                   </div>
@@ -422,9 +428,10 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
 
             <button
               type="submit"
-              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition"
+              className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5"
             >
-              🚀 Publikasikan Tugas ke Siswa
+              <Send className="w-4 h-4" />
+              <span>Publikasikan Tugas ke Siswa</span>
             </button>
           </form>
         </div>
@@ -521,7 +528,7 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
                 {activeSubmission.photoAnswerUrl ? (
                   <div className="space-y-1">
                     <span className="text-xs font-bold text-slate-700 block">
-                      📷 Foto Jawaban Fisik Lembar Kerja Siswa (PRD 5.4):
+                      Foto Jawaban Fisik Lembar Kerja Siswa (PRD 5.4):
                     </span>
                     <div className="bg-slate-900 rounded-xl overflow-hidden p-2 text-center">
                       <img
@@ -577,9 +584,10 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
                   <button
                     type="button"
                     onClick={handleSaveGrade}
-                    className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition"
+                    className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
                   >
-                    💾 Simpan Nilai & Sinkronkan Otomatis ke Tabel Nilai Kelas
+                    <Save className="w-4 h-4" />
+                    <span>Simpan Nilai & Sinkronkan Otomatis ke Tabel Nilai Kelas</span>
                   </button>
                 </div>
               </div>
@@ -599,7 +607,7 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
             <div>
               <h2 className="text-lg font-bold text-slate-900">Input Absensi Sesi Kelas</h2>
               <p className="text-xs text-slate-500">
-                Sesuai PRD Poin 5 (Alur Absensi) & 6.4: Centang kehadiran per jam pelajaran. Bot otomatis melaporkan siswa yang tidak hadir di ≥3 mapel ke BK.
+                Sesuai PRD Poin 5 (Alur Absensi) & 6.4: Centang kehadiran per jam pelajaran. Bot otomatis melaporkan siswa yang tidak hadir di 3 mapel atau lebih ke BK.
               </p>
             </div>
           </div>
@@ -733,9 +741,10 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
 
             <button
               type="submit"
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition"
+              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5"
             >
-              💾 Simpan Absensi & Jalankan Bot Evaluasi
+              <Save className="w-4 h-4" />
+              <span>Simpan Absensi & Jalankan Bot Evaluasi</span>
             </button>
           </form>
         </div>

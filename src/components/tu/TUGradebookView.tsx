@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BarChart3, FileSpreadsheet, Zap, X, Download } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export const TUGradebookView: React.FC = () => {
@@ -28,8 +29,10 @@ export const TUGradebookView: React.FC = () => {
       {/* Header */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-xl">📊</span>
+          <div className="flex items-center gap-2.5 mb-1">
+            <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+              <BarChart3 className="w-5 h-5" />
+            </div>
             <h1 className="text-xl font-bold text-slate-900">
               Tabel Nilai Terpadu — Tata Usaha (TU)
             </h1>
@@ -49,7 +52,8 @@ export const TUGradebookView: React.FC = () => {
             onClick={() => setShowRaporModal(true)}
             className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-2"
           >
-            <span>📑 Format e-Rapor Kurikulum Merdeka</span>
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Format e-Rapor Kurikulum Merdeka</span>
           </button>
         </div>
       </div>
@@ -152,7 +156,8 @@ export const TUGradebookView: React.FC = () => {
                   </td>
                   <td className="p-3.5 text-center">
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center gap-1 w-max mx-auto">
-                      <span>⚡</span> Bot Auto-Sync
+                      <Zap className="w-3 h-3 text-amber-500" />
+                      <span>Bot Auto-Sync</span>
                     </span>
                   </td>
                   <td className="p-3.5 text-[11px] text-slate-400 font-mono">
@@ -178,8 +183,11 @@ export const TUGradebookView: React.FC = () => {
                   Format Ekspor e-Rapor Kurikulum Merdeka
                 </h3>
               </div>
-              <button onClick={() => setShowRaporModal(false)} className="text-slate-400 hover:text-slate-600 font-bold p-1">
-                ✕
+              <button
+                onClick={() => setShowRaporModal(false)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -207,12 +215,13 @@ export const TUGradebookView: React.FC = () => {
               </button>
               <button
                 onClick={() => {
-                  alert('✓ File "Format_Impor_eRapor_X_IPA_1.xlsx" berhasil diunduh!');
+                  alert('File "Format_Impor_eRapor_X_IPA_1.xlsx" berhasil diunduh!');
                   setShowRaporModal(false);
                 }}
                 className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-100 flex items-center gap-1.5"
               >
-                <span>📥 Unduh Template Excel e-Rapor Resmi</span>
+                <Download className="w-4 h-4" />
+                <span>Unduh Template Excel e-Rapor Resmi</span>
               </button>
             </div>
           </div>

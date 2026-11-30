@@ -1,4 +1,5 @@
 import React from 'react';
+import { FileText, BarChart3, ClipboardList, Search } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 interface NavbarProps {
@@ -60,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onClick={() => onOpenClearanceModal && onOpenClearanceModal()}
                 className="px-3 py-1.5 rounded-lg text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition flex items-center gap-1.5"
               >
-                <span>📜</span>
+                <FileText className="w-4 h-4 text-emerald-600" />
                 <span>Surat Bebas Tugas</span>
               </button>
             </>
@@ -100,13 +101,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
               <button
                 onClick={() => setActiveTab('tabel-nilai')}
-                className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition ${
+                className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 ${
                   activeTab === 'tabel-nilai'
                     ? 'bg-indigo-50 text-indigo-700'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
-                📊 Tabel Nilai
+                <BarChart3 className="w-4 h-4" />
+                <span>Tabel Nilai</span>
               </button>
             </>
           )}
@@ -120,7 +122,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
-              <span>📋 Dasbor Kelas X IPA 1</span>
+              <div className="flex items-center gap-1.5">
+                <ClipboardList className="w-4 h-4" />
+                <span>Dasbor Kelas X IPA 1</span>
+              </div>
               {waLogs.length > 0 && (
                 <span className="px-2 py-0.5 text-xs rounded-full font-bold bg-emerald-600 text-white">
                   {waLogs.length} WA
@@ -189,9 +194,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={() => onOpenVerification && onOpenVerification()}
             title="Uji Halaman Verifikasi QR Code Publik"
-            className="text-xs text-slate-500 hover:text-indigo-600 font-medium px-2 py-1 rounded border border-dashed border-slate-300 ml-2"
+            className="text-xs text-slate-500 hover:text-indigo-600 font-medium px-2 py-1 rounded border border-dashed border-slate-300 ml-2 inline-flex items-center gap-1"
           >
-            🔍 Tes Scan QR
+            <Search className="w-3 h-3" />
+            <span>Tes Scan QR</span>
           </button>
         </nav>
       </div>

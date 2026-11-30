@@ -1,18 +1,28 @@
 import React from 'react';
+import {
+  GraduationCap,
+  BookOpen,
+  ClipboardList,
+  ShieldCheck,
+  BarChart3,
+  Landmark,
+  Settings,
+  LucideIcon,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Role } from '../../types';
 
 export const RoleSwitcherBar: React.FC = () => {
   const { currentUser, switchRole, resetAllData } = useApp();
 
-  const roles: { role: Role; label: string; desc: string; icon: string }[] = [
-    { role: 'SISWA', label: 'Siswa', desc: 'Tugasku & Surat Bebas Tugas', icon: '🎓' },
-    { role: 'GURU', label: 'Guru Mapel', desc: 'Buat Tugas, Koreksi & Absensi', icon: '👩‍🏫' },
-    { role: 'WALI_KELAS', label: 'Wali Kelas', desc: 'Rekap Kelas, Pantau Tugas & WA Ortu', icon: '📋' },
-    { role: 'BK', label: 'Guru BK', desc: 'Pendamping Absensi & Bot Alert', icon: '🛡️' },
-    { role: 'TU', label: 'Tata Usaha (TU)', desc: 'Tabel Nilai & e-Rapor Merdeka', icon: '📊' },
-    { role: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah', desc: 'TTE Surat & Monitoring', icon: '🏛️' },
-    { role: 'ADMIN', label: 'Admin (Argha)', desc: 'Pengelola Teknis', icon: '⚙️' },
+  const roles: { role: Role; label: string; desc: string; icon: LucideIcon }[] = [
+    { role: 'SISWA', label: 'Siswa', desc: 'Tugasku & Surat Bebas Tugas', icon: GraduationCap },
+    { role: 'GURU', label: 'Guru Mapel', desc: 'Buat Tugas, Koreksi & Absensi', icon: BookOpen },
+    { role: 'WALI_KELAS', label: 'Wali Kelas', desc: 'Rekap Kelas, Pantau Tugas & WA Ortu', icon: ClipboardList },
+    { role: 'BK', label: 'Guru BK', desc: 'Pendamping Absensi & Bot Alert', icon: ShieldCheck },
+    { role: 'TU', label: 'Tata Usaha (TU)', desc: 'Tabel Nilai & e-Rapor Merdeka', icon: BarChart3 },
+    { role: 'KEPALA_SEKOLAH', label: 'Kepala Sekolah', desc: 'TTE Surat & Monitoring', icon: Landmark },
+    { role: 'ADMIN', label: 'Admin (Argha)', desc: 'Pengelola Teknis', icon: Settings },
   ];
 
   return (
@@ -41,7 +51,7 @@ export const RoleSwitcherBar: React.FC = () => {
                     : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
                 }`}
               >
-                <span>{r.icon}</span>
+                <r.icon className="w-3.5 h-3.5" />
                 <span>{r.label}</span>
               </button>
             );

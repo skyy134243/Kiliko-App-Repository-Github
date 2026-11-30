@@ -1,4 +1,18 @@
 import React, { useState } from 'react';
+import {
+  FileText,
+  ArrowRight,
+  Inbox,
+  Zap,
+  FlaskConical,
+  Users,
+  Pin,
+  CheckCircle2,
+  Clock,
+  Upload,
+  Eye,
+  LucideIcon,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Assignment, Submission } from '../../types';
 import { checkClearanceEligibility } from '../../services/clearanceService';
@@ -56,8 +70,12 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
       }`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">📜</span>
+            <div className="flex items-center gap-2.5">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                clearanceStatus.isEligible ? 'bg-white/20 text-white' : 'bg-amber-200 text-amber-800'
+              }`}>
+                <FileText className="w-5 h-5" />
+              </div>
               <h2 className={`text-lg font-bold ${clearanceStatus.isEligible ? 'text-white' : 'text-slate-900'}`}>
                 Status Surat Bebas Tugas Digital (Semester 1)
               </h2>
@@ -86,7 +104,7 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
               }`}
             >
               <span>{clearanceStatus.isEligible ? 'Unduh Surat Bebas Tugas' : 'Cek Status Penjajakan'}</span>
-              <span>→</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -137,8 +155,8 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
             className="text-xs font-semibold bg-slate-100 border-none rounded-lg px-2.5 py-1.5 text-slate-700 focus:ring-2 focus:ring-indigo-500"
           >
             <option value="ALL">Semua Kategori</option>
-            <option value="TENGGAT">🔴 Tugas Tenggat (Wajib)</option>
-            <option value="BIASA">⚪ Tugas Biasa</option>
+            <option value="TENGGAT">Tugas Tenggat (Wajib)</option>
+            <option value="BIASA">Tugas Biasa</option>
           </select>
         </div>
       </div>
@@ -147,7 +165,7 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filteredTasks.length === 0 ? (
           <div className="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center">
-            <p className="text-4xl mb-2">🎉</p>
+            <Inbox className="w-10 h-10 text-slate-300 mx-auto mb-2" />
             <h3 className="text-base font-bold text-slate-800">Tidak ada tugas pada filter ini</h3>
             <p className="text-xs text-slate-500 mt-1">
               Coba ganti filter status atau kategori tugas di bagian atas.
@@ -159,14 +177,14 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
             const status = sub ? sub.status : 'BELUM_DIKERJAKAN';
             const isDeadlineMandatory = task.category === 'TENGGAT';
 
-            const typeBadges: Record<string, { label: string; color: string; icon: string }> = {
-              LKPD_ESAI: { label: 'LKPD / Foto Jawaban', color: 'bg-blue-50 text-blue-700 border-blue-200', icon: '📝' },
-              PILIHAN_GANDA: { label: 'Pilihan Ganda (Auto)', color: 'bg-purple-50 text-purple-700 border-purple-200', icon: '⚡' },
-              PRAKTIKUM: { label: 'Praktikum', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: '🔬' },
-              KELOMPOK: { label: 'Tugas Kelompok', color: 'bg-amber-50 text-amber-700 border-amber-200', icon: '👥' },
+            const typeBadges: Record<string, { label: string; color: string; icon: LucideIcon }> = {
+              LKPD_ESAI: { label: 'LKPD / Foto Jawaban', color: 'bg-blue-50 text-blue-700 border-blue-200', icon: FileText },
+              PILIHAN_GANDA: { label: 'Pilihan Ganda (Auto)', color: 'bg-purple-50 text-purple-700 border-purple-200', icon: Zap },
+              PRAKTIKUM: { label: 'Praktikum', color: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: FlaskConical },
+              KELOMPOK: { label: 'Tugas Kelompok', color: 'bg-amber-50 text-amber-700 border-amber-200', icon: Users },
             };
 
-            const typeInfo = typeBadges[task.type] || { label: task.type, color: 'bg-slate-50 text-slate-700', icon: '📌' };
+            const typeInfo = typeBadges[task.type] || { label: task.type, color: 'bg-slate-50 text-slate-700', icon: Pin };
 
             return (
               <div
@@ -192,8 +210,9 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
                         </span>
                       )}
 
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${typeInfo.color}`}>
-                        {typeInfo.icon} {typeInfo.label}
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border flex items-center gap-1 ${typeInfo.color}`}>
+                        <typeInfo.icon className="w-3 h-3" />
+                        <span>{typeInfo.label}</span>
                       </span>
                     </div>
                   </div>
@@ -230,8 +249,9 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
                   {sub && sub.status === 'DINILAI' && (
                     <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-3 text-xs mb-4">
                       <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-emerald-800 flex items-center gap-1">
-                          <span>✓</span> Sudah Dinilai & Masuk Tabel Nilai
+                        <span className="font-bold text-emerald-800 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>Sudah Dinilai & Masuk Tabel Nilai</span>
                         </span>
                         <span className="text-lg font-black text-emerald-700">
                           {sub.score}/100
@@ -248,7 +268,8 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
                   {sub && sub.status === 'DIKUMPULKAN' && (
                     <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-800 flex items-center justify-between mb-4">
                       <span className="flex items-center gap-1.5 font-medium">
-                        <span>⏳</span> Menunggu pemeriksaan guru
+                        <Clock className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Menunggu pemeriksaan guru</span>
                       </span>
                       <span className="text-[11px] text-amber-700">
                         {new Date(sub.submittedAt || '').toLocaleDateString('id-ID')}
@@ -269,7 +290,7 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
                           : 'bg-purple-600 text-white hover:bg-purple-700 shadow-purple-100'
                       }`}
                     >
-                      <span>⚡</span>
+                      <Zap className="w-4 h-4" />
                       <span>{status === 'DINILAI' ? 'Kuis Selesai (Skor Tersimpan)' : 'Kerjakan Kuis Pilihan Ganda'}</span>
                     </button>
                   ) : (
@@ -283,7 +304,11 @@ export const TugaskuView: React.FC<TugaskuViewProps> = ({
                           : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-indigo-100'
                       }`}
                     >
-                      <span>{status === 'BELUM_DIKERJAKAN' ? '📤' : '👁️'}</span>
+                      {status === 'BELUM_DIKERJAKAN' ? (
+                        <Upload className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
                       <span>
                         {status === 'BELUM_DIKERJAKAN'
                           ? task.type === 'LKPD_ESAI'

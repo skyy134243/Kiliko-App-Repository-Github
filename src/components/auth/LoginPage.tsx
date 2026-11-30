@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import gsap from 'gsap';
+import { BookOpen, ClipboardList, ShieldCheck, BarChart3, Landmark, Settings } from 'lucide-react';
 
 interface LoginPageProps {
   onLogin: (name: string, npsn: string) => void;
@@ -267,22 +268,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, loginError, isLoa
           {/* Quick Role Access for Staff with Motion micro-interactions */}
           <div className="grid grid-cols-3 gap-2">
             {[
-              { role: 'GURU', label: 'Guru', icon: '👩‍🏫' },
-              { role: 'WALI_KELAS', label: 'Wali Kelas', icon: '📋' },
-              { role: 'BK', label: 'Guru BK', icon: '🛡️' },
-              { role: 'TU', label: 'TU', icon: '📊' },
-              { role: 'KEPALA_SEKOLAH', label: 'Kepsek', icon: '🏛️' },
-              { role: 'ADMIN', label: 'Admin', icon: '⚙️' },
+              { role: 'GURU', label: 'Guru', Icon: BookOpen },
+              { role: 'WALI_KELAS', label: 'Wali Kelas', Icon: ClipboardList },
+              { role: 'BK', label: 'Guru BK', Icon: ShieldCheck },
+              { role: 'TU', label: 'TU', Icon: BarChart3 },
+              { role: 'KEPALA_SEKOLAH', label: 'Kepsek', Icon: Landmark },
+              { role: 'ADMIN', label: 'Admin', Icon: Settings },
             ].map((r) => (
               <motion.button
                 key={r.role}
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => onLogin(`__ROLE__${r.role}`, '')}
-                className="flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl bg-slate-50 hover:bg-cyan-50 border border-slate-200 hover:border-cyan-300 transition text-center shadow-xs"
+                className="flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl bg-slate-50 hover:bg-cyan-50 border border-slate-200 hover:border-cyan-300 transition text-center shadow-xs group"
               >
-                <span className="text-lg">{r.icon}</span>
-                <span className="text-[10px] font-semibold text-slate-600">{r.label}</span>
+                <r.Icon className="w-4 h-4 text-slate-600 group-hover:text-cyan-600 transition-colors" />
+                <span className="text-[10px] font-semibold text-slate-600 group-hover:text-cyan-800">{r.label}</span>
               </motion.button>
             ))}
           </div>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { X, Zap, Check } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Assignment } from '../../types';
 import { simulateImageCompression, CompressionResult } from '../../services/imageCompressor';
@@ -96,9 +97,9 @@ export const TaskSubmissionModal: React.FC<TaskSubmissionModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 text-xl font-bold p-1 rounded-lg"
+            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
           >
-            ✕
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -119,11 +120,11 @@ export const TaskSubmissionModal: React.FC<TaskSubmissionModalProps> = ({
               {/* Kompresi Foto Otomatis Banner */}
               <div className="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2 text-emerald-800">
-                  <span className="text-base">⚡</span>
+                  <Zap className="w-4 h-4 text-emerald-600 shrink-0" />
                   <div>
                     <span className="font-bold block">Kompresi Klien Otomatis Aktif</span>
                     <span className="text-[10px] text-emerald-600">
-                      Asli: {compressionInfo.originalSizeMb} MB ➔ Terkompresi: <strong>{compressionInfo.compressedSizeKb} KB</strong> (Hemat {compressionInfo.savingsPercent}% Kuota)
+                      Asli: {compressionInfo.originalSizeMb} MB &rarr; Terkompresi: <strong>{compressionInfo.compressedSizeKb} KB</strong> (Hemat {compressionInfo.savingsPercent}% Kuota)
                     </span>
                   </div>
                 </div>
@@ -273,7 +274,7 @@ export const TaskSubmissionModal: React.FC<TaskSubmissionModalProps> = ({
               className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-100 flex items-center gap-1.5"
             >
               <span>{isSubmitting ? 'Mengunggah...' : 'Kumpulkan Tugas Sekarang'}</span>
-              <span>✓</span>
+              <Check className="w-4 h-4" />
             </button>
           </div>
         </form>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check, ShieldCheck, ArrowLeft } from 'lucide-react';
 
 interface VerificationViewProps {
   verificationCode?: string;
@@ -14,8 +15,8 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
       <div className="bg-white rounded-3xl border border-slate-200 shadow-xl overflow-hidden">
         {/* Verification Banner */}
         <div className="bg-emerald-600 p-6 text-white text-center">
-          <div className="w-16 h-16 rounded-full bg-white/20 mx-auto flex items-center justify-center text-3xl mb-3 shadow-inner">
-            ✓
+          <div className="w-16 h-16 rounded-full bg-white/20 mx-auto flex items-center justify-center mb-3 shadow-inner">
+            <Check className="w-8 h-8 text-white" />
           </div>
           <span className="text-xs font-bold uppercase tracking-widest text-emerald-100">
             Sistem Verifikasi Kiliko.App Resmi
@@ -64,7 +65,7 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
 
           <div className="p-4 bg-emerald-50/60 rounded-xl border border-emerald-200 text-xs text-emerald-800">
             <div className="flex items-center gap-1.5 font-bold mb-1">
-              <span>🔒</span>
+              <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
               <span>Integritas Kriptografi Terverifikasi:</span>
             </div>
             <p className="font-mono text-[10px] break-all text-emerald-700">
@@ -74,9 +75,10 @@ export const VerificationView: React.FC<VerificationViewProps> = ({
 
           <button
             onClick={onBack}
-            className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-xs transition"
+            className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
           >
-            ← Kembali ke Platform Kiliko.App
+            <ArrowLeft className="w-4 h-4" />
+            <span>Kembali ke Platform Kiliko.App</span>
           </button>
         </div>
       </div>

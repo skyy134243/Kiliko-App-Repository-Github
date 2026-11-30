@@ -43,8 +43,8 @@ export function createDeadlineReminderWaNotification(
   const message = `*PENGINGAT TUGAS TENGGAT — KILIKO.APP*\n\n` +
     `Yth. ${parentName},\n` +
     `Menginfokan bahwa ananda *${student.name}* memiliki tugas wajib (*Tugas Tenggat*):\n` +
-    `📚 *${task.subjectName}*: ${task.title}\n` +
-    `⏰ Batas Waktu: ${new Date(task.deadline).toLocaleString('id-ID')}\n\n` +
+    `Mata Pelajaran: *${task.subjectName}* - ${task.title}\n` +
+    `Batas Waktu: ${new Date(task.deadline).toLocaleString('id-ID')}\n\n` +
     `Tugas ini menjadi syarat mutlak penerbitan *Surat Bebas Tugas Ujian Semester*. Mohon didampingi agar ananda menyelesaikan tepat waktu.\n` +
     `_Kiliko.App EduTech System_`;
 

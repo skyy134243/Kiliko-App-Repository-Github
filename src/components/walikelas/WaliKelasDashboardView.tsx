@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { UserCheck, MessageSquare, Phone, BarChart2, CheckCheck, CheckCircle2, Send } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { createDeadlineReminderWaNotification } from '../../services/whatsappGateway';
 
@@ -22,7 +23,7 @@ export const WaliKelasDashboardView: React.FC = () => {
 
     const notif = createDeadlineReminderWaNotification(task, student);
     sendWhatsAppMessage(notif);
-    alert(`✓ Pesan Pengingat Tugas Tenggat berhasil dikirimkan via WhatsApp ke ${student.parentName} (${student.parentPhone})!`);
+    alert(`Pesan Pengingat Tugas Tenggat berhasil dikirimkan via WhatsApp ke ${student.parentName} (${student.parentPhone})!`);
   };
 
   return (
@@ -31,8 +32,10 @@ export const WaliKelasDashboardView: React.FC = () => {
       <div className="bg-gradient-to-r from-emerald-800 to-teal-900 text-white p-6 rounded-2xl shadow-md border border-emerald-700">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-2xl">👩‍🏫</span>
+            <div className="flex items-center gap-2.5 mb-1">
+              <div className="w-8 h-8 rounded-lg bg-emerald-700/60 text-emerald-200 flex items-center justify-center">
+                <UserCheck className="w-5 h-5" />
+              </div>
               <h1 className="text-xl font-extrabold tracking-tight">
                 Dasbor Wali Kelas — Kelas {selectedClass?.name || 'X-1'}
               </h1>
@@ -57,11 +60,12 @@ export const WaliKelasDashboardView: React.FC = () => {
 
             <button
               onClick={() => setActiveTab('monitoring')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${
                 activeTab === 'monitoring' ? 'bg-emerald-600 text-white shadow-xs' : 'text-emerald-200 hover:text-white'
               }`}
             >
-              📊 Pemantauan Siswa
+              <BarChart2 className="w-3.5 h-3.5" />
+              <span>Pemantauan Siswa</span>
             </button>
             <button
               onClick={() => setActiveTab('wa-logs')}
@@ -69,7 +73,8 @@ export const WaliKelasDashboardView: React.FC = () => {
                 activeTab === 'wa-logs' ? 'bg-emerald-600 text-white shadow-xs' : 'text-emerald-200 hover:text-white'
               }`}
             >
-              <span>💬 Log WhatsApp Ortu</span>
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>Log WhatsApp Ortu</span>
               <span className="px-1.5 py-0.2 bg-emerald-500 text-[10px] rounded-full text-white font-mono">
                 {waLogs.length}
               </span>
@@ -162,20 +167,22 @@ export const WaliKelasDashboardView: React.FC = () => {
 
                       <td className="p-3.5 text-slate-700">
                         <span className="font-semibold block">{student.parentName}</span>
-                        <span className="text-[11px] text-slate-500 font-mono flex items-center gap-1">
-                          <span>📱</span> {student.parentPhone}
+                        <span className="text-[11px] text-slate-500 font-mono flex items-center gap-1.5">
+                          <Phone className="w-3 h-3 text-slate-400" />
+                          <span>{student.parentPhone}</span>
                         </span>
                       </td>
 
                       <td className="p-3.5 text-center">
                         <span
-                          className={`font-black px-2.5 py-1 rounded-full text-[11px] ${
+                          className={`font-black px-2.5 py-1 rounded-full text-[11px] inline-flex items-center gap-1 ${
                             isAllClear
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                               : 'bg-amber-100 text-amber-800 border border-amber-200'
                           }`}
                         >
-                          {isAllClear ? '✓ 100% Tuntas' : `${deadlineTasks.length - pending.length} / ${deadlineTasks.length} Tuntas`}
+                          {isAllClear && <CheckCircle2 className="w-3 h-3 text-emerald-600" />}
+                          <span>{isAllClear ? '100% Tuntas' : `${deadlineTasks.length - pending.length} / ${deadlineTasks.length} Tuntas`}</span>
                         </span>
                       </td>
 
@@ -203,7 +210,8 @@ export const WaliKelasDashboardView: React.FC = () => {
                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition flex items-center gap-1.5 mx-auto"
                             title="Kirim pesan peringatan tugas ke WA Orang Tua"
                           >
-                            <span>💬 Kirim WA Ortu</span>
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Kirim WA Ortu</span>
                           </button>
                         ) : (
                           <span className="text-slate-400 text-xs">-</span>
@@ -236,8 +244,9 @@ export const WaliKelasDashboardView: React.FC = () => {
               <div key={log.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
-                      📱 Kepada: {log.recipientName} ({log.recipientPhone})
+                    <span className="font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded flex items-center gap-1.5">
+                      <Phone className="w-3 h-3 text-emerald-700" />
+                      <span>Kepada: {log.recipientName} ({log.recipientPhone})</span>
                     </span>
                     <span className="text-slate-400">·</span>
                     <span className="text-slate-600 font-semibold">Siswa: {log.studentName} ({log.className})</span>
@@ -255,7 +264,8 @@ export const WaliKelasDashboardView: React.FC = () => {
                 <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
                   <span>Jenis: <strong>{log.type}</strong></span>
                   <span className="font-bold text-emerald-600 flex items-center gap-1">
-                    <span>✓✓</span> Status: {log.status}
+                    <CheckCheck className="w-3.5 h-3.5" />
+                    <span>Status: {log.status}</span>
                   </span>
                 </div>
               </div>

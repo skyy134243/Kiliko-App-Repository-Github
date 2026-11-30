@@ -1,4 +1,5 @@
 import React from 'react';
+import { Landmark, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export const KepsekDashboardView: React.FC = () => {
@@ -22,7 +23,9 @@ export const KepsekDashboardView: React.FC = () => {
       {/* Header Banner */}
       <div className="bg-slate-900 text-white p-6 rounded-2xl shadow-md border border-slate-800">
         <div className="flex items-center gap-3 mb-2">
-          <span className="text-2xl">🏛️</span>
+          <div className="w-9 h-9 rounded-xl bg-slate-800 text-amber-400 flex items-center justify-center shrink-0">
+            <Landmark className="w-5 h-5" />
+          </div>
           <div>
             <h1 className="text-xl font-bold">Dasbor Eksekutif Kepala Sekolah</h1>
             <p className="text-xs text-slate-300">
@@ -54,7 +57,7 @@ export const KepsekDashboardView: React.FC = () => {
             {botAlerts.filter((a) => a.priority === 'MENDESAK').length} Siswa
           </div>
           <span className="text-[11px] text-slate-500">
-            Terdeteksi tidak hadir di ≥3 mapel (sedang diproses BK)
+            Terdeteksi tidak hadir di 3 mapel atau lebih (sedang diproses BK)
           </span>
         </div>
 
@@ -62,8 +65,9 @@ export const KepsekDashboardView: React.FC = () => {
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
             Status Tanda Tangan Elektronik (TTE)
           </span>
-          <div className="text-2xl font-extrabold text-emerald-600 my-1 flex items-center gap-1.5">
-            <span>🔒</span> AKTIF & TERVALIDASI
+          <div className="text-2xl font-extrabold text-emerald-600 my-1 flex items-center gap-2">
+            <ShieldCheck className="w-6 h-6 text-emerald-600" />
+            <span>AKTIF & TERVALIDASI</span>
           </div>
           <span className="text-[11px] text-slate-500 font-mono">
             Sertifikat Digital BSrE/Kominfo Ready
@@ -89,8 +93,9 @@ export const KepsekDashboardView: React.FC = () => {
               Otomatis tersemat pada setiap surat bebas tugas yang diunduh siswa yang berhak.
             </span>
           </div>
-          <span className="px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg shadow-xs">
-            ✓ Terotorisasi Penuh
+          <span className="px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-lg shadow-xs flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Terotorisasi Penuh</span>
           </span>
         </div>
       </div>

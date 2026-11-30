@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { FileText, Printer, X, Lock, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { checkClearanceEligibility, generateClearanceCertificate } from '../../services/clearanceService';
 
@@ -42,8 +43,10 @@ export const SuratBebasTugasModal: React.FC<SuratBebasTugasModalProps> = ({
       >
         {/* Navigation & Controls */}
         <div className="flex items-center justify-between pb-4 border-b border-slate-200 mb-6 print:hidden">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">📜</span>
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center">
+              <FileText className="w-5 h-5" />
+            </div>
             <h2 className="font-bold text-slate-900 text-base">
               Surat Bebas Tugas Digital (Kiliko.App)
             </h2>
@@ -54,14 +57,15 @@ export const SuratBebasTugasModal: React.FC<SuratBebasTugasModalProps> = ({
                 onClick={handlePrint}
                 className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5"
               >
-                <span>🖨️ Cetak / Unduh PDF</span>
+                <Printer className="w-4 h-4" />
+                <span>Cetak / Unduh PDF</span>
               </button>
             )}
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 font-bold p-1 text-lg"
+              className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
             >
-              ✕
+              <X className="w-5 h-5" />
             </button>
           </div>
         </div>
@@ -69,8 +73,8 @@ export const SuratBebasTugasModal: React.FC<SuratBebasTugasModalProps> = ({
         {!eligibility.isEligible ? (
           /* Locked / Not yet eligible State */
           <div className="text-center py-8 space-y-4">
-            <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center text-3xl">
-              🔒
+            <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 mx-auto flex items-center justify-center">
+              <Lock className="w-7 h-7" />
             </div>
             <h3 className="text-lg font-black text-slate-900">
               Surat Belum Dapat Diterbitkan
@@ -189,9 +193,10 @@ export const SuratBebasTugasModal: React.FC<SuratBebasTugasModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenVerificationWithCode(cert.verificationCode)}
-                  className="text-[10px] text-indigo-600 hover:underline font-semibold block"
+                  className="text-[10px] text-indigo-600 hover:underline font-semibold flex items-center gap-1"
                 >
-                  🔗 Buka Halaman Verifikasi Publik
+                  <ExternalLink className="w-3 h-3" />
+                  <span>Buka Halaman Verifikasi Publik</span>
                 </button>
               </div>
 
@@ -202,7 +207,7 @@ export const SuratBebasTugasModal: React.FC<SuratBebasTugasModalProps> = ({
 
                 <div className="my-1.5 inline-block text-left p-2 rounded-lg bg-emerald-50 border border-emerald-300">
                   <div className="flex items-center gap-1.5 text-emerald-800 font-bold text-[11px]">
-                    <span>🔒</span>
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
                     <span>TERVERIFIKASI TTE</span>
                   </div>
                   <span className="text-[9px] text-emerald-600 font-mono block">

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import { Zap, X, Check } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Assignment } from '../../types';
 
@@ -72,13 +73,17 @@ export const MultipleChoiceQuizModal: React.FC<MultipleChoiceQuizModalProps> = (
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700">
-                  ⚡ Auto-Graded Quiz · {assignment.subjectName}
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700 inline-flex items-center gap-1">
+                  <Zap className="w-3.5 h-3.5 text-purple-600" />
+                  <span>Auto-Graded Quiz · {assignment.subjectName}</span>
                 </span>
                 <h2 className="text-lg font-bold text-slate-900 mt-1">{assignment.title}</h2>
               </div>
-              <button onClick={onClose} className="text-slate-400 hover:text-slate-600 font-bold p-1">
-                ✕
+              <button
+                onClick={onClose}
+                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition"
+              >
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -144,8 +149,8 @@ export const MultipleChoiceQuizModal: React.FC<MultipleChoiceQuizModalProps> = (
                   onClick={handleSubmitQuiz}
                   className="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white shadow-md shadow-purple-100 flex items-center gap-1.5"
                 >
+                  <Zap className="w-3.5 h-3.5" />
                   <span>Kirim Jawaban & Hitung Nilai</span>
-                  <span>⚡</span>
                 </button>
               </div>
             </div>
@@ -153,8 +158,8 @@ export const MultipleChoiceQuizModal: React.FC<MultipleChoiceQuizModalProps> = (
         ) : (
           /* Quiz Results Screen */
           <div className="text-center py-6 space-y-4">
-            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-3xl shadow-inner">
-              ✓
+            <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center shadow-inner">
+              <Check className="w-8 h-8" />
             </div>
 
             <h3 className="text-xl font-black text-slate-900">
