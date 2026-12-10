@@ -1,9 +1,30 @@
 import React from 'react';
-import { Settings, RotateCcw, Check } from 'lucide-react';
+import {
+  Settings,
+  RotateCcw,
+  Check,
+  Database,
+  RefreshCw,
+  CheckCircle2,
+  AlertTriangle,
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { SUPABASE_URL } from '../../lib/supabase';
 
 export const AdminDashboardView: React.FC = () => {
-  const { users, classes, subjects, assignments, submissions, attendance, resetAllData } = useApp();
+  const {
+    users,
+    classes,
+    subjects,
+    assignments,
+    submissions,
+    attendance,
+    resetAllData,
+    dbStatus,
+    dbMessage,
+    lastSyncedAt,
+    syncWithSupabase,
+  } = useApp();
 
   return (
     <div className="space-y-6">
@@ -33,6 +54,89 @@ export const AdminDashboardView: React.FC = () => {
           <RotateCcw className="w-4 h-4" />
           <span>Reset Database Sandbox ke Default</span>
         </button>
+      </div>
+
+      {/* Supabase Cloud Database Connection Status */}
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                dbStatus === 'CONNECTED'
+                  ? 'bg-emerald-50 text-emerald-600'
+                  : dbStatus === 'SCHEMA_MISSING'
+                  ? 'bg-amber-50 text-amber-600'
+                  : dbStatus === 'ERROR'
+                  ? 'bg-rose-50 text-rose-600'
+                  : 'bg-sky-50 text-sky-600'
+              }`}
+            >
+              <Database className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-slate-900">
+                  Koneksi Database Supabase (PostgreSQL)
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    dbStatus === 'CONNECTED'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : dbStatus === 'SCHEMA_MISSING'
+                      ? 'bg-amber-100 text-amber-800'
+                      : dbStatus === 'ERROR'
+                      ? 'bg-rose-100 text-rose-800'
+                      : 'bg-sky-100 text-sky-800'
+                  }`}
+                >
+                  {dbStatus === 'CONNECTED' ? (
+                    <CheckCircle2 className="w-3 h-3" />
+                  ) : (
+                    <AlertTriangle className="w-3 h-3" />
+                  )}
+                  <span>
+                    {dbStatus === 'CONNECTED'
+                      ? 'Terhubung'
+                      : dbStatus === 'SCHEMA_MISSING'
+                      ? 'Menunggu Skema SQL'
+                      : dbStatus === 'ERROR'
+                      ? 'Gagal Koneksi'
+                      : 'Menghubungkan...'}
+                  </span>
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-0.5">{dbMessage}</p>
+              <p className="text-[11px] text-slate-400 font-mono mt-1">
+                Endpoint: {SUPABASE_URL}
+                {lastSyncedAt
+                  ? ` · Sinkron terakhir: ${new Date(lastSyncedAt).toLocaleTimeString('id-ID')}`
+                  : ''}
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => void syncWithSupabase()}
+            disabled={dbStatus === 'CONNECTING'}
+            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${dbStatus === 'CONNECTING' ? 'animate-spin' : ''}`} />
+            <span>Sinkronkan Ulang Supabase</span>
+          </button>
+        </div>
+
+        {dbStatus === 'SCHEMA_MISSING' && (
+          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+            <strong className="block font-bold">
+              Langkah Aktivasi Tabel Supabase:
+            </strong>
+            <p className="leading-relaxed">
+              Buka <strong>Supabase Dashboard &rarr; SQL Editor &rarr; New Query</strong>, lalu jalankan isi file{' '}
+              <code className="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-[11px]">supabase-schema.sql</code>{' '}
+              dari repositori. Setelah itu klik tombol <strong>Sinkronkan Ulang Supabase</strong> di atas agar 704 siswa dan seluruh data awal otomatis masuk ke database.
+            </p>
+          </div>
+        )}
       </div>
 
       {/* System Telemetry & Entity Counts */}
