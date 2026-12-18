@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { BarChart3, Calendar, Zap, MessageCircle } from 'lucide-react';
 import { useApp } from './context/AppContext';
 import { useLenis } from './hooks/useLenis';
 import { LoginPage } from './components/auth/LoginPage';
@@ -23,6 +24,8 @@ export const App: React.FC = () => {
 
   const {
     currentUser,
+    users,
+    classes,
     isAuthenticated,
     login,
     loginError,
@@ -31,8 +34,8 @@ export const App: React.FC = () => {
     submissions,
     botAlerts,
     waLogs,
-    assignments,
   } = useApp();
+  const totalStudentsCount = users.filter((u) => u.role === 'SISWA').length;
 
   const [activeTab, setActiveTab] = useState<string>('default');
 
@@ -96,8 +99,8 @@ export const App: React.FC = () => {
   // QR Verification View override if active
   if (isVerifyingPublic) {
     return (
-      <div className="min-h-screen bg-cyan-300 p-4 sm:p-8 flex items-center justify-center">
-        <div className="w-full max-w-2xl bg-white rounded-3xl p-6 shadow-xl">
+      <div className="min-h-screen bg-[#07080D] p-4 sm:p-8 flex items-center justify-center">
+        <div className="w-full max-w-2xl bg-white rounded-3xl p-6 shadow-2xl">
           <VerificationView
             verificationCode={verificationCode}
             onBack={() => setIsVerifyingPublic(false)}
@@ -113,10 +116,10 @@ export const App: React.FC = () => {
     const guruTab = activeTab === 'default' ? 'buat-tugas' : activeTab;
 
     const tabs: TabItem[] = [
-      { key: 'buat-tugas', label: '➕ Buat Tugas' },
-      { key: 'koreksi', label: '📑 Koreksi Tugas', badge: pendingSubs.length > 0 ? pendingSubs.length : undefined },
-      { key: 'absensi', label: '📅 Input Absensi' },
-      { key: 'tabel-nilai', label: '📊 Tabel Nilai' },
+      { key: 'buat-tugas', label: 'Buat Tugas' },
+      { key: 'koreksi', label: 'Koreksi Tugas', badge: pendingSubs.length > 0 ? pendingSubs.length : undefined },
+      { key: 'absensi', label: 'Input Absensi' },
+      { key: 'tabel-nilai', label: 'Tabel Nilai' },
     ];
 
     const recommendations: QuickCardItem[] = [
@@ -124,7 +127,7 @@ export const App: React.FC = () => {
         id: 'rec-tabel',
         title: 'Tabel Nilai Siswa',
         subtitle: 'Matriks nilai tugas seluruh kelas',
-        icon: '📊',
+        icon: <BarChart3 className="w-6 h-6" />,
         statusBadge: { label: 'Otomatis', color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
         onClick: () => setActiveTab('tabel-nilai'),
       },
@@ -132,15 +135,15 @@ export const App: React.FC = () => {
         id: 'rec-absensi',
         title: 'Absensi Jam Pelajaran',
         subtitle: 'Input absensi hadir/izin/alpa',
-        icon: '📅',
-        statusBadge: { label: 'Presensi', color: 'bg-cyan-100 text-cyan-700 border-cyan-300' },
+        icon: <Calendar className="w-6 h-6" />,
+        statusBadge: { label: 'Presensi', color: 'bg-sky-100 text-sky-700 border-sky-300' },
         onClick: () => setActiveTab('absensi'),
       },
       {
         id: 'rec-ocr',
         title: 'Extract Soal AI',
         subtitle: 'Buat kuis pilihan ganda otomatis',
-        icon: '⚡',
+        icon: <Zap className="w-6 h-6" />,
         tag: 'OCR Simulation',
         onClick: () => setActiveTab('buat-tugas'),
       },
@@ -188,8 +191,8 @@ export const App: React.FC = () => {
   // ============ 4. WALI KELAS ROLE ============
   if (currentUser.role === 'WALI_KELAS') {
     const tabs: TabItem[] = [
-      { key: 'monitoring', label: '📋 Dasbor & Pantau Tugas' },
-      { key: 'wa-logs', label: '💬 Log WhatsApp Ortu', badge: waLogs.length > 0 ? waLogs.length : undefined },
+      { key: 'monitoring', label: 'Dasbor & Pantau Tugas' },
+      { key: 'wa-logs', label: 'Log WhatsApp Ortu', badge: waLogs.length > 0 ? waLogs.length : undefined },
     ];
 
     return (
@@ -214,7 +217,7 @@ export const App: React.FC = () => {
             id: 'rec-wa',
             title: 'Kirim Peringatan WA',
             subtitle: 'Notifikasi otomatis ke orang tua',
-            icon: '📱',
+            icon: <MessageCircle className="w-6 h-6" />,
             statusBadge: { label: 'WhatsApp Gateway', color: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
             onClick: () => setActiveTab('wa-logs'),
           },
@@ -231,7 +234,7 @@ export const App: React.FC = () => {
     const pendingCount = botAlerts.filter((a) => a.followUpStatus === 'PENDING').length;
 
     const tabs: TabItem[] = [
-      { key: 'bk-alerts', label: '🛡️ Laporan Bot Absensi', badge: urgentCount > 0 ? urgentCount : undefined },
+      { key: 'bk-alerts', label: 'Laporan Bot Absensi', badge: urgentCount > 0 ? urgentCount : undefined },
     ];
 
     return (
@@ -263,7 +266,7 @@ export const App: React.FC = () => {
   // ============ 6. TATA USAHA (TU) ROLE ============
   if (currentUser.role === 'TU') {
     const tabs: TabItem[] = [
-      { key: 'tu-gradebook', label: '📊 Tabel Nilai & e-Rapor' },
+      { key: 'tu-gradebook', label: 'Tabel Nilai & e-Rapor' },
     ];
 
     return (
@@ -277,7 +280,7 @@ export const App: React.FC = () => {
         searchPlaceholder="Cari nilai siswa atau mata pelajaran..."
         bestDealCard={{
           title: 'Buku Nilai Digital & e-Rapor Kurikulum Merdeka',
-          subtitle: 'Sinkronisasi nilai otomatis dengan Capaian Pembelajaran (TP) untuk seluruh 704 siswa',
+          subtitle: `Sinkronisasi nilai otomatis dengan Capaian Pembelajaran (TP) untuk seluruh ${totalStudentsCount.toLocaleString('id-ID')} siswa`,
           teacherOrMeta: 'Staf Tata Usaha: Hendra Kurniawan',
           actionLabel: 'Buka Buku Nilai',
           statusBadge: { label: 'Tersinkron', color: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
@@ -292,7 +295,7 @@ export const App: React.FC = () => {
   // ============ 7. KEPALA SEKOLAH ROLE ============
   if (currentUser.role === 'KEPALA_SEKOLAH') {
     const tabs: TabItem[] = [
-      { key: 'kepsek', label: '🏛️ Dasbor Kepsek & TTE' },
+      { key: 'kepsek', label: 'Dasbor Kepsek & TTE' },
     ];
 
     return (
@@ -325,14 +328,14 @@ export const App: React.FC = () => {
       userName={currentUser.name}
       userSubtitle="Pengelola Teknis Kiliko.App · Argha PM"
       tabs={[
-        { key: 'admin', label: '⚙️ Manajemen Sistem' },
+        { key: 'admin', label: 'Manajemen Sistem' },
       ]}
       activeTab={activeTab === 'default' ? 'admin' : activeTab}
       onTabChange={(t) => setActiveTab(t)}
       searchPlaceholder="Cari modul atau pengaturan sistem..."
       bestDealCard={{
         title: 'Manajemen Basis Data & Integrasi Sekolah',
-        subtitle: '704 siswa aktif (Kelas X & XI), 20 rombel kelas, penilaian e-Rapor & gateway WhatsApp',
+        subtitle: `${totalStudentsCount.toLocaleString('id-ID')} siswa aktif (Kelas X, XI & XII), ${classes.length} rombel kelas, penilaian e-Rapor & gateway WhatsApp`,
         teacherOrMeta: 'Argha (Product Manager & Tech Lead)',
         actionLabel: 'Kelola Sistem',
         statusBadge: { label: 'v1.4 Stabil', color: 'bg-emerald-100 text-emerald-800 border-emerald-300' },

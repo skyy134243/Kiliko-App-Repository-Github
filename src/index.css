@@ -6,6 +6,42 @@
   * {
     box-sizing: border-box;
   }
+
+  body {
+    background-color: #07080d;
+    color: #f4f4f5;
+  }
+}
+
+/* Architectural Dark Grid Background */
+.bg-kiliko-grid {
+  background-color: #07080d;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 42px 42px;
+}
+
+/* Realistic Floating Glass Surface */
+.glass-floating {
+  background: linear-gradient(145deg, rgba(24, 26, 36, 0.88), rgba(11, 12, 18, 0.92));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 24px 55px -12px rgba(0, 0, 0, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.glass-dock {
+  background: linear-gradient(180deg, rgba(28, 30, 40, 0.9), rgba(13, 14, 20, 0.95));
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 22px 50px -8px rgba(0, 0, 0, 0.85),
+    0 0 30px -10px rgba(249, 115, 22, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 /* ===== LENIS SMOOTH SCROLL STYLES ===== */
@@ -45,7 +81,7 @@ html.lenis body {
     background: white !important;
     color: black !important;
   }
-  
+
   header, nav, footer, .print\:hidden, #role-switcher {
     display: none !important;
   }
