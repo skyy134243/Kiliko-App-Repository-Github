@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   BarChart3,
   Download,
@@ -30,7 +30,13 @@ export const GuruTaskGradeTableView: React.FC = () => {
   } = useApp();
 
   // Filters
-  const [selectedClassId, setSelectedClassId] = useState<string>(classes[0]?.id || 'cls-x-1');
+  const [selectedClassId, setSelectedClassId] = useState<string>(classes[0]?.id || 'X-1');
+
+  useEffect(() => {
+    if (classes.length > 0 && !classes.some((c) => c.id === selectedClassId)) {
+      setSelectedClassId(classes[0].id);
+    }
+  }, [classes, selectedClassId]);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | TaskCategory>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');

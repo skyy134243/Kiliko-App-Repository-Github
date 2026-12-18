@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import {
   User,
   Role,
+  ClassRoom,
+  Subject,
   Assignment,
   Submission,
   AttendanceRecord,
@@ -25,17 +27,13 @@ import { syncSubmissionToGradebook, calculateQuizScore } from '../services/gradi
 import { createAbsenceWaNotification } from '../services/whatsappGateway';
 import {
   DbSyncStatus,
-  SupabaseSnapshot,
-  checkSchemaAndCount,
-  fetchAllFromSupabase,
-  seedInitialDataToSupabase,
-  resetSupabaseToDefaults,
-  persistAssignment,
-  persistSubmission,
-  persistGradebookEntries,
-  persistAttendanceRecords,
-  persistBotAlerts,
-  persistWaLog,
+  SchoolSetting,
+  fetchRealSchoolDataFromSupabase,
+  normalizeClassId,
+  normalizeLegacyStudentId,
+  persistAssignmentToSupabase,
+  persistSubmissionToSupabase,
+  persistNilaiToSupabase,
 } from '../services/supabaseDb';
 
 // NPSN SMAN 1 Kandangan
@@ -46,6 +44,8 @@ interface AppContextType {
   dbStatus: DbSyncStatus;
   dbMessage: string;
   lastSyncedAt: string | null;
+  schoolSettings: SchoolSetting[];
+  supabaseCounts: { siswa: number; guru: number; kelas: number } | null;
   syncWithSupabase: () => Promise<void>;
 
   // Auth
@@ -58,15 +58,15 @@ interface AppContextType {
   currentUser: User;
   switchRole: (role: Role) => void;
   users: User[];
-  classes: typeof INITIAL_CLASSES;
-  subjects: typeof INITIAL_SUBJECTS;
+  classes: ClassRoom[];
+  subjects: Subject[];
   assignments: Assignment[];
   submissions: Submission[];
   gradebook: GradebookEntry[];
   attendance: AttendanceRecord[];
   botAlerts: BotAttendanceAlert[];
   waLogs: WhatsAppLog[];
-  
+
   // Actions
   createAssignment: (newAssignment: Omit<Assignment, 'id' | 'createdAt'>) => void;
   submitAssignment: (
@@ -107,20 +107,42 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const buildDefaultSnapshot = (): SupabaseSnapshot => ({
-  users: INITIAL_USERS,
-  classes: INITIAL_CLASSES,
-  subjects: INITIAL_SUBJECTS,
-  assignments: INITIAL_ASSIGNMENTS,
-  submissions: INITIAL_SUBMISSIONS,
-  gradebook: INITIAL_GRADEBOOK,
-  attendance: INITIAL_ATTENDANCE,
-  botAlerts: evaluateDailyAttendance(INITIAL_ATTENDANCE, []),
-  waLogs: INITIAL_WA_LOGS,
-});
+const getNormalizedFallbackClasses = (): ClassRoom[] =>
+  INITIAL_CLASSES.map((c) => ({
+    ...c,
+    id: normalizeClassId(c.id),
+    name: normalizeClassId(c.id),
+  }));
+
+const getNormalizedFallbackAssignments = (): Assignment[] =>
+  INITIAL_ASSIGNMENTS.map((a) => ({
+    ...a,
+    classId: normalizeClassId(a.classId),
+    className: normalizeClassId(a.classId),
+  }));
+
+const getNormalizedFallbackSubmissions = (): Submission[] =>
+  INITIAL_SUBMISSIONS.map((s) => ({
+    ...s,
+    studentId: normalizeLegacyStudentId(s.studentId),
+  }));
+
+const getNormalizedFallbackGradebook = (): GradebookEntry[] =>
+  INITIAL_GRADEBOOK.map((g) => ({
+    ...g,
+    classId: normalizeClassId(g.classId),
+    studentId: normalizeLegacyStudentId(g.studentId),
+  }));
+
+const getNormalizedFallbackAttendance = (): AttendanceRecord[] =>
+  INITIAL_ATTENDANCE.map((r) => ({
+    ...r,
+    classId: normalizeClassId(r.classId),
+    studentId: normalizeLegacyStudentId(r.studentId),
+  }));
 
 // Auto-migration check
-const DB_VERSION = 'v1.5-supabase-sync';
+const DB_VERSION = 'v1.6-real-supabase-1054';
 if (typeof window !== 'undefined' && localStorage.getItem('kiliko_db_version') !== DB_VERSION) {
   localStorage.clear();
   localStorage.setItem('kiliko_db_version', DB_VERSION);
@@ -129,8 +151,14 @@ if (typeof window !== 'undefined' && localStorage.getItem('kiliko_db_version') !
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Supabase sync state
   const [dbStatus, setDbStatus] = useState<DbSyncStatus>('CONNECTING');
-  const [dbMessage, setDbMessage] = useState<string>('Menghubungkan ke Supabase...');
+  const [dbMessage, setDbMessage] = useState<string>('Menghubungkan ke database Supabase...');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [schoolSettings, setSchoolSettings] = useState<SchoolSetting[]>([]);
+  const [supabaseCounts, setSupabaseCounts] = useState<{
+    siswa: number;
+    guru: number;
+    kelas: number;
+  } | null>(null);
 
   // Auth state
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
@@ -145,33 +173,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);
-  const [classes, setClasses] = useState(INITIAL_CLASSES);
-  const [subjects, setSubjects] = useState(INITIAL_SUBJECTS);
+  const [classes, setClasses] = useState<ClassRoom[]>(getNormalizedFallbackClasses);
+  const [subjects, setSubjects] = useState<Subject[]>(INITIAL_SUBJECTS);
 
   const [assignments, setAssignments] = useState<Assignment[]>(() => {
     const saved = localStorage.getItem('kiliko_assignments');
-    return saved ? JSON.parse(saved) : INITIAL_ASSIGNMENTS;
+    return saved ? JSON.parse(saved) : getNormalizedFallbackAssignments();
   });
 
   const [submissions, setSubmissions] = useState<Submission[]>(() => {
     const saved = localStorage.getItem('kiliko_submissions');
-    return saved ? JSON.parse(saved) : INITIAL_SUBMISSIONS;
+    return saved ? JSON.parse(saved) : getNormalizedFallbackSubmissions();
   });
 
   const [gradebook, setGradebook] = useState<GradebookEntry[]>(() => {
     const saved = localStorage.getItem('kiliko_gradebook');
-    return saved ? JSON.parse(saved) : INITIAL_GRADEBOOK;
+    return saved ? JSON.parse(saved) : getNormalizedFallbackGradebook();
   });
 
   const [attendance, setAttendance] = useState<AttendanceRecord[]>(() => {
     const saved = localStorage.getItem('kiliko_attendance');
-    return saved ? JSON.parse(saved) : INITIAL_ATTENDANCE;
+    return saved ? JSON.parse(saved) : getNormalizedFallbackAttendance();
   });
 
   const [botAlerts, setBotAlerts] = useState<BotAttendanceAlert[]>(() => {
     const saved = localStorage.getItem('kiliko_bot_alerts');
     if (saved) return JSON.parse(saved);
-    return evaluateDailyAttendance(INITIAL_ATTENDANCE, []);
+    return evaluateDailyAttendance(getNormalizedFallbackAttendance(), []);
   });
 
   const [waLogs, setWaLogs] = useState<WhatsAppLog[]>(() => {
@@ -215,55 +243,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // ============ SUPABASE CLOUD SYNC ============
   const syncWithSupabase = useCallback(async () => {
     setDbStatus('CONNECTING');
-    setDbMessage('Menghubungkan ke database Supabase...');
+    setDbMessage('Mengambil data 1.054 siswa, guru, dan kelas dari Supabase...');
 
     try {
-      const check = await checkSchemaAndCount();
+      const realData = await fetchRealSchoolDataFromSupabase();
 
-      if (check.status === 'SCHEMA_MISSING') {
-        setDbStatus('SCHEMA_MISSING');
-        setDbMessage(check.message);
-        return;
+      const fallbackStaffRoles = INITIAL_USERS.filter(
+        (u) => u.role !== 'SISWA' && !realData.guruUsers.some((g) => g.role === u.role)
+      );
+
+      const mergedUsers =
+        realData.siswaUsers.length > 0 || realData.guruUsers.length > 0
+          ? [...realData.siswaUsers, ...realData.guruUsers, ...fallbackStaffRoles]
+          : INITIAL_USERS;
+
+      setUsers(mergedUsers);
+
+      if (realData.classes.length > 0) {
+        setClasses(realData.classes);
+      }
+      if (realData.subjects.length > 0) {
+        setSubjects(realData.subjects);
+      }
+      if (realData.assignments.length > 0) {
+        setAssignments(realData.assignments);
+      }
+      if (realData.submissions.length > 0) {
+        setSubmissions(realData.submissions);
+      }
+      if (realData.gradebook.length > 0) {
+        setGradebook(realData.gradebook);
       }
 
-      if (check.status === 'ERROR') {
-        setDbStatus('ERROR');
-        setDbMessage(check.message);
-        return;
-      }
+      setSchoolSettings(realData.settings);
+      setSupabaseCounts({
+        siswa: realData.totalSiswaCount,
+        guru: realData.totalGuruCount,
+        kelas: realData.totalKelasCount,
+      });
 
-      if (check.status === 'NEEDS_SEED') {
-        setDbMessage('Mengisi data awal sekolah ke Supabase (704 siswa & master data)...');
-        const defaults = buildDefaultSnapshot();
-        await seedInitialDataToSupabase(defaults);
-        setUsers(defaults.users);
-        setClasses(defaults.classes);
-        setSubjects(defaults.subjects);
-        setAssignments(defaults.assignments);
-        setSubmissions(defaults.submissions);
-        setGradebook(defaults.gradebook);
-        setAttendance(defaults.attendance);
-        setBotAlerts(defaults.botAlerts);
-        setWaLogs(defaults.waLogs);
-        setDbStatus('CONNECTED');
-        setDbMessage(`Terhubung ke Supabase (${defaults.users.length} akun tersinkron)`);
-        setLastSyncedAt(new Date().toISOString());
-        return;
-      }
-
-      const snap = await fetchAllFromSupabase();
-      if (snap.users.length > 0) setUsers(snap.users);
-      if (snap.classes.length > 0) setClasses(snap.classes);
-      if (snap.subjects.length > 0) setSubjects(snap.subjects);
-      setAssignments(snap.assignments);
-      setSubmissions(snap.submissions);
-      setGradebook(snap.gradebook);
-      setAttendance(snap.attendance);
-      setBotAlerts(snap.botAlerts);
-      setWaLogs(snap.waLogs);
+      // Keep active authenticated user aligned with live Supabase user data
+      setCurrentUser((prev) => {
+        const match = mergedUsers.find(
+          (u) =>
+            u.id === prev.id ||
+            (u.role === prev.role && u.name.trim().toLowerCase() === prev.name.trim().toLowerCase())
+        );
+        return match || prev;
+      });
 
       setDbStatus('CONNECTED');
-      setDbMessage(`Terhubung ke Supabase (${snap.users.length} akun aktif)`);
+      setDbMessage(
+        `Terhubung ke Supabase: ${realData.totalSiswaCount} Siswa, ${realData.totalGuruCount} Guru, ${realData.totalKelasCount} Kelas`
+      );
       setLastSyncedAt(new Date().toISOString());
     } catch (err: any) {
       setDbStatus('ERROR');
@@ -272,7 +304,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
-    syncWithSupabase();
+    void syncWithSupabase();
   }, [syncWithSupabase]);
 
   // ============ AUTH ============
@@ -280,7 +312,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLoginError(null);
     setIsLoggingIn(true);
 
-    // Simulate network delay for UX
     setTimeout(() => {
       // Quick role access for staff (special prefix)
       if (name.startsWith('__ROLE__')) {
@@ -301,7 +332,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      // Find matching student by name (case-insensitive & trimmed)
+      // Find matching student in live Supabase 1,054 students (case-insensitive & trimmed)
       const cleanInputName = name.trim().toLowerCase();
       const matchedUser = users.find(
         (u) =>
@@ -314,15 +345,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsAuthenticated(true);
         setLoginError(null);
       } else {
-        setLoginError('Nama siswa tidak ditemukan dalam data sekolah. Pastikan nama lengkap sudah sesuai dengan ejaan di buku induk.');
+        setLoginError('Nama siswa tidak ditemukan dalam database SMAN 1 Kandangan (1.054 siswa). Pastikan ejaan nama lengkap sesuai.');
       }
       setIsLoggingIn(false);
-    }, 600);
+    }, 500);
   };
 
   const logout = () => {
     setIsAuthenticated(false);
-    setCurrentUser(INITIAL_USERS[0]);
+    setCurrentUser(users[0] || INITIAL_USERS[0]);
     setLoginError(null);
     localStorage.removeItem('kiliko_auth');
   };
@@ -334,20 +365,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const sendWhatsAppMessage = (log: WhatsAppLog) => {
     setWaLogs((prev) => [log, ...prev]);
-    if (dbStatus === 'CONNECTED') {
-      void persistWaLog(log);
-    }
   };
 
   const createAssignment = (newAssignment: Omit<Assignment, 'id' | 'createdAt'>) => {
     const task: Assignment = {
       ...newAssignment,
-      id: `task-${Date.now()}`,
+      id: `TGS-${Date.now()}`,
+      classId: normalizeClassId(newAssignment.classId),
+      className: normalizeClassId(newAssignment.className || newAssignment.classId),
       createdAt: new Date().toISOString(),
     };
     setAssignments((prev) => [task, ...prev]);
     if (dbStatus === 'CONNECTED') {
-      void persistAssignment(task);
+      void persistAssignmentToSupabase(task);
     }
   };
 
@@ -381,7 +411,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status = 'DINILAI';
     }
 
-    const subId = `sub-${assignmentId}-${currentUser.id}`;
+    const subId = `SUB-${assignmentId}-${currentUser.id}`;
     const newSubmission: Submission = {
       id: subId,
       assignmentId,
@@ -416,15 +446,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     if (dbStatus === 'CONNECTED') {
-      void persistSubmission(newSubmission);
+      void persistSubmissionToSupabase(newSubmission);
     }
 
     if (initialScore !== undefined) {
       const nextGradebook = syncSubmissionToGradebook(newSubmission, assignment, users, gradebook);
       setGradebook(nextGradebook);
       if (dbStatus === 'CONNECTED') {
-        const syncedEntries = nextGradebook.filter((g) => g.assignmentId === assignment.id);
-        void persistGradebookEntries(syncedEntries);
+        const syncedEntry = nextGradebook.find(
+          (g) => g.assignmentId === assignment.id && g.studentId === newSubmission.studentId
+        );
+        if (syncedEntry) {
+          void persistNilaiToSupabase(syncedEntry, newSubmission.id, currentUser.id);
+        }
       }
     }
   };
@@ -451,7 +485,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     if (dbStatus === 'CONNECTED') {
-      void persistSubmission(updatedSub);
+      void persistSubmissionToSupabase(updatedSub);
     }
 
     const relatedAssignment = assignments.find((a) => a.id === updatedSub.assignmentId);
@@ -459,8 +493,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const nextGradebook = syncSubmissionToGradebook(updatedSub, relatedAssignment, users, gradebook);
       setGradebook(nextGradebook);
       if (dbStatus === 'CONNECTED') {
-        const syncedEntries = nextGradebook.filter((g) => g.assignmentId === relatedAssignment.id);
-        void persistGradebookEntries(syncedEntries);
+        const syncedEntry = nextGradebook.find(
+          (g) => g.assignmentId === relatedAssignment.id && g.studentId === updatedSub.studentId
+        );
+        if (syncedEntry) {
+          void persistNilaiToSupabase(syncedEntry, updatedSub.id, currentUser.id);
+        }
       }
     }
   };
@@ -494,7 +532,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     } else {
       subToSync = {
-        id: `sub-${assignmentId}-${studentId}`,
+        id: `SUB-${assignmentId}-${studentId}`,
         assignmentId,
         studentId,
         studentName: student.name,
@@ -510,14 +548,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     if (dbStatus === 'CONNECTED') {
-      void persistSubmission(subToSync);
+      void persistSubmissionToSupabase(subToSync);
     }
 
     const nextGradebook = syncSubmissionToGradebook(subToSync, assignment, users, gradebook);
     setGradebook(nextGradebook);
     if (dbStatus === 'CONNECTED') {
-      const syncedEntries = nextGradebook.filter((g) => g.assignmentId === assignment.id);
-      void persistGradebookEntries(syncedEntries);
+      const syncedEntry = nextGradebook.find(
+        (g) => g.assignmentId === assignment.id && g.studentId === subToSync.studentId
+      );
+      if (syncedEntry) {
+        void persistNilaiToSupabase(syncedEntry, subToSync.id, currentUser.id);
+      }
     }
   };
 
@@ -536,7 +578,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         periodNumber,
         subjectId,
         subjectName: subject.name,
-        classId: student?.classId || 'cls-x-1',
+        classId: normalizeClassId(student?.classId),
         studentId: r.studentId,
         studentName: student?.name || 'Siswa',
         status: r.status,
@@ -562,55 +604,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return alert;
     });
     setBotAlerts(updatedAlerts);
-
-    if (dbStatus === 'CONNECTED') {
-      void persistAttendanceRecords(newRecords);
-      void persistBotAlerts(updatedAlerts);
-    }
   };
 
   const resolveBotAlert = (alertId: string, bkNotes: string) => {
-    const nextAlerts: BotAttendanceAlert[] = botAlerts.map((a) => {
-      if (a.id === alertId) {
-        return {
-          ...a,
-          followUpStatus: 'RESOLVED' as const,
-          bkNotes,
-          resolvedAt: new Date().toISOString(),
-          resolvedByName: currentUser.name,
-        };
-      }
-      return a;
-    });
-    setBotAlerts(nextAlerts);
-
-    if (dbStatus === 'CONNECTED') {
-      const changed = nextAlerts.filter((a) => a.id === alertId);
-      void persistBotAlerts(changed);
-    }
+    setBotAlerts((prev) =>
+      prev.map((a) => {
+        if (a.id === alertId) {
+          return {
+            ...a,
+            followUpStatus: 'RESOLVED' as const,
+            bkNotes,
+            resolvedAt: new Date().toISOString(),
+            resolvedByName: currentUser.name,
+          };
+        }
+        return a;
+      })
+    );
   };
 
+  // Safe local cache reset: never deletes the user's real siswa/guru/kelas data in Supabase
   const resetAllData = () => {
     localStorage.clear();
     localStorage.setItem('kiliko_db_version', DB_VERSION);
-    const defaults = buildDefaultSnapshot();
-    setUsers(defaults.users);
-    setClasses(defaults.classes);
-    setSubjects(defaults.subjects);
-    setAssignments(defaults.assignments);
-    setSubmissions(defaults.submissions);
-    setGradebook(defaults.gradebook);
-    setAttendance(defaults.attendance);
-    setBotAlerts(defaults.botAlerts);
-    setWaLogs(defaults.waLogs);
-    setCurrentUser(defaults.users[0]);
+    const fallbackAtt = getNormalizedFallbackAttendance();
+    setAssignments(getNormalizedFallbackAssignments());
+    setSubmissions(getNormalizedFallbackSubmissions());
+    setGradebook(getNormalizedFallbackGradebook());
+    setAttendance(fallbackAtt);
+    setBotAlerts(evaluateDailyAttendance(fallbackAtt, []));
+    setWaLogs(INITIAL_WA_LOGS);
+    setCurrentUser(users[0] || INITIAL_USERS[0]);
     setIsAuthenticated(false);
-
-    if (dbStatus === 'CONNECTED') {
-      void resetSupabaseToDefaults(defaults).then(() => {
-        setLastSyncedAt(new Date().toISOString());
-      });
-    }
+    void syncWithSupabase();
   };
 
   return (
@@ -619,6 +645,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         dbStatus,
         dbMessage,
         lastSyncedAt,
+        schoolSettings,
+        supabaseCounts,
         syncWithSupabase,
         isAuthenticated,
         loginError,

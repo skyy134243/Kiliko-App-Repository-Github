@@ -65,6 +65,17 @@ export const GuruDashboardView: React.FC<GuruDashboardViewProps> = ({
   const [attSubjectId, setAttSubjectId] = useState(subjects[0]?.id || '');
   const [attClassId, setAttClassId] = useState(classes[0]?.id || '');
 
+  useEffect(() => {
+    if (classes.length > 0) {
+      if (!classes.some((c) => c.id === selectedClassId)) {
+        setSelectedClassId(classes[0].id);
+      }
+      if (!classes.some((c) => c.id === attClassId)) {
+        setAttClassId(classes[0].id);
+      }
+    }
+  }, [classes, selectedClassId, attClassId]);
+
   // Students in selected class
   const classStudents = users.filter(
     (u) => u.role === 'SISWA' && (!u.classId || u.classId === attClassId)

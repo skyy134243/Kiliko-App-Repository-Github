@@ -23,6 +23,8 @@ export const AdminDashboardView: React.FC = () => {
     dbStatus,
     dbMessage,
     lastSyncedAt,
+    schoolSettings,
+    supabaseCounts,
     syncWithSupabase,
   } = useApp();
 
@@ -64,8 +66,6 @@ export const AdminDashboardView: React.FC = () => {
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                 dbStatus === 'CONNECTED'
                   ? 'bg-emerald-50 text-emerald-600'
-                  : dbStatus === 'SCHEMA_MISSING'
-                  ? 'bg-amber-50 text-amber-600'
                   : dbStatus === 'ERROR'
                   ? 'bg-rose-50 text-rose-600'
                   : 'bg-sky-50 text-sky-600'
@@ -82,8 +82,6 @@ export const AdminDashboardView: React.FC = () => {
                   className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
                     dbStatus === 'CONNECTED'
                       ? 'bg-emerald-100 text-emerald-800'
-                      : dbStatus === 'SCHEMA_MISSING'
-                      ? 'bg-amber-100 text-amber-800'
                       : dbStatus === 'ERROR'
                       ? 'bg-rose-100 text-rose-800'
                       : 'bg-sky-100 text-sky-800'
@@ -97,8 +95,6 @@ export const AdminDashboardView: React.FC = () => {
                   <span>
                     {dbStatus === 'CONNECTED'
                       ? 'Terhubung'
-                      : dbStatus === 'SCHEMA_MISSING'
-                      ? 'Menunggu Skema SQL'
                       : dbStatus === 'ERROR'
                       ? 'Gagal Koneksi'
                       : 'Menghubungkan...'}
@@ -125,16 +121,33 @@ export const AdminDashboardView: React.FC = () => {
           </button>
         </div>
 
-        {dbStatus === 'SCHEMA_MISSING' && (
-          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-            <strong className="block font-bold">
-              Langkah Aktivasi Tabel Supabase:
-            </strong>
-            <p className="leading-relaxed">
-              Buka <strong>Supabase Dashboard &rarr; SQL Editor &rarr; New Query</strong>, lalu jalankan isi file{' '}
-              <code className="px-1.5 py-0.5 rounded bg-amber-100 font-mono text-[11px]">supabase-schema.sql</code>{' '}
-              dari repositori. Setelah itu klik tombol <strong>Sinkronkan Ulang Supabase</strong> di atas agar 704 siswa dan seluruh data awal otomatis masuk ke database.
-            </p>
+        {supabaseCounts && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+            <div className="bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 flex items-center justify-between">
+              <span className="text-slate-500">Tabel siswa (Supabase)</span>
+              <span className="font-extrabold text-slate-900">{supabaseCounts.siswa}</span>
+            </div>
+            <div className="bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 flex items-center justify-between">
+              <span className="text-slate-500">Tabel guru (Supabase)</span>
+              <span className="font-extrabold text-slate-900">{supabaseCounts.guru}</span>
+            </div>
+            <div className="bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/70 flex items-center justify-between">
+              <span className="text-slate-500">Tabel kelas (Supabase)</span>
+              <span className="font-extrabold text-slate-900">{supabaseCounts.kelas}</span>
+            </div>
+          </div>
+        )}
+
+        {schoolSettings.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {schoolSettings.map((s) => (
+              <span
+                key={s.kunci}
+                className="text-[11px] bg-indigo-50 text-indigo-800 px-2.5 py-1 rounded-lg border border-indigo-200 font-medium"
+              >
+                {s.kunci}: <strong>{s.nilai}</strong>
+              </span>
+            ))}
           </div>
         )}
       </div>

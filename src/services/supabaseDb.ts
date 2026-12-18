@@ -1,339 +1,102 @@
 import { supabase } from '../lib/supabase';
 import {
   User,
+  Role,
   ClassRoom,
   Subject,
   Assignment,
   Submission,
   GradebookEntry,
-  AttendanceRecord,
-  BotAttendanceAlert,
-  WhatsAppLog,
+  TaskType,
+  TaskCategory,
+  SubmissionStatus,
 } from '../types';
 
-export type DbSyncStatus = 'CONNECTING' | 'CONNECTED' | 'SCHEMA_MISSING' | 'ERROR';
+export type DbSyncStatus = 'CONNECTING' | 'CONNECTED' | 'ERROR';
 
-export interface SupabaseSnapshot {
-  users: User[];
+export interface SchoolSetting {
+  kunci: string;
+  nilai: string;
+  keterangan?: string;
+}
+
+export interface SupabaseRealData {
+  siswaUsers: User[];
+  guruUsers: User[];
   classes: ClassRoom[];
   subjects: Subject[];
   assignments: Assignment[];
   submissions: Submission[];
   gradebook: GradebookEntry[];
-  attendance: AttendanceRecord[];
-  botAlerts: BotAttendanceAlert[];
-  waLogs: WhatsAppLog[];
+  settings: SchoolSetting[];
+  totalSiswaCount: number;
+  totalGuruCount: number;
+  totalKelasCount: number;
 }
 
 // ============================================================================
-// ROW MAPPERS (camelCase TypeScript <-> snake_case PostgreSQL)
+// ID & FORMAT NORMALIZATION HELPERS
 // ============================================================================
 
-const toUserRow = (u: User) => ({
-  id: u.id,
-  name: u.name,
-  email: u.email,
-  identifier_number: u.identifierNumber || '',
-  role: u.role,
-  avatar_url: u.avatarUrl ?? null,
-  class_id: u.classId ?? null,
-  class_name: u.className ?? null,
-  parent_phone: u.parentPhone ?? null,
-  parent_name: u.parentName ?? null,
-  is_homeroom_teacher: Boolean(u.isHomeroomTeacher),
-  homeroom_class_id: u.homeroomClassId ?? null,
-});
+export function normalizeClassId(rawClassId?: string): string {
+  if (!rawClassId) return 'X-1';
+  if (rawClassId.startsWith('cls-')) {
+    return rawClassId.replace(/^cls-/i, '').toUpperCase();
+  }
+  return rawClassId;
+}
 
-const fromUserRow = (r: any): User => ({
-  id: r.id,
-  name: r.name,
-  email: r.email,
-  identifierNumber: r.identifier_number || '',
-  role: r.role,
-  avatarUrl: r.avatar_url ?? undefined,
-  classId: r.class_id ?? undefined,
-  className: r.class_name ?? undefined,
-  parentPhone: r.parent_phone ?? undefined,
-  parentName: r.parent_name ?? undefined,
-  isHomeroomTeacher: Boolean(r.is_homeroom_teacher),
-  homeroomClassId: r.homeroom_class_id ?? undefined,
-});
+export function normalizeLegacyStudentId(rawStudentId: string): string {
+  if (rawStudentId.startsWith('student-xi-')) {
+    const num = Number(rawStudentId.replace('student-xi-', ''));
+    if (!Number.isNaN(num)) {
+      return `S-${String(352 + num).padStart(4, '0')}`;
+    }
+  }
+  if (rawStudentId.startsWith('student-')) {
+    const num = Number(rawStudentId.replace('student-', ''));
+    if (!Number.isNaN(num)) {
+      return `S-${String(num).padStart(4, '0')}`;
+    }
+  }
+  return rawStudentId;
+}
 
-const toClassRow = (c: ClassRoom) => ({
-  id: c.id,
-  name: c.name,
-  grade_level: c.gradeLevel,
-  academic_year: c.academicYear,
-  semester: c.semester,
-  homeroom_teacher_id: c.homeroomTeacherId ?? null,
-  homeroom_teacher_name: c.homeroomTeacherName ?? null,
-});
+function mapPeranToRole(peran?: string | null): Role {
+  const normalized = (peran || 'guru').trim().toUpperCase();
+  if (normalized === 'SISWA') return 'SISWA';
+  if (normalized === 'WALI_KELAS' || normalized === 'WALI KELAS') return 'WALI_KELAS';
+  if (normalized === 'BK' || normalized === 'GURU_BK') return 'BK';
+  if (normalized === 'TU' || normalized === 'TATA_USAHA') return 'TU';
+  if (normalized === 'KEPALA_SEKOLAH' || normalized === 'KEPSEK') return 'KEPALA_SEKOLAH';
+  if (normalized === 'ADMIN') return 'ADMIN';
+  return 'GURU';
+}
 
-const fromClassRow = (r: any): ClassRoom => ({
-  id: r.id,
-  name: r.name,
-  gradeLevel: Number(r.grade_level),
-  academicYear: r.academic_year,
-  semester: Number(r.semester),
-  homeroomTeacherId: r.homeroom_teacher_id ?? undefined,
-  homeroomTeacherName: r.homeroom_teacher_name ?? undefined,
-});
+function parseGradeLevel(tingkat?: string | null): number {
+  const t = (tingkat || '').trim().toUpperCase();
+  if (t === 'XII' || t === '12') return 12;
+  if (t === 'XI' || t === '11') return 11;
+  return 10;
+}
 
-const toSubjectRow = (s: Subject) => ({
-  id: s.id,
-  code: s.code,
-  name: s.name,
-  teacher_id: s.teacherId,
-  teacher_name: s.teacherName,
-});
-
-const fromSubjectRow = (r: any): Subject => ({
-  id: r.id,
-  code: r.code,
-  name: r.name,
-  teacherId: r.teacher_id,
-  teacherName: r.teacher_name,
-});
-
-const toAssignmentRow = (a: Assignment) => ({
-  id: a.id,
-  title: a.title,
-  description: a.description,
-  type: a.type,
-  category: a.category,
-  deadline: a.deadline,
-  subject_id: a.subjectId,
-  subject_name: a.subjectName,
-  class_id: a.classId,
-  class_name: a.className,
-  teacher_id: a.teacherId,
-  teacher_name: a.teacherName,
-  attachment_url: a.attachmentUrl ?? null,
-  allow_late_submission: Boolean(a.allowLateSubmission),
-  late_penalty_per_day: a.latePenaltyPerDay ?? 0,
-  is_answer_key_locked: Boolean(a.isAnswerKeyLocked),
-  questions: a.questions ?? null,
-  created_at: a.createdAt,
-});
-
-const fromAssignmentRow = (r: any): Assignment => ({
-  id: r.id,
-  title: r.title,
-  description: r.description,
-  type: r.type,
-  category: r.category,
-  deadline: r.deadline,
-  subjectId: r.subject_id,
-  subjectName: r.subject_name,
-  classId: r.class_id,
-  className: r.class_name,
-  teacherId: r.teacher_id,
-  teacherName: r.teacher_name,
-  attachmentUrl: r.attachment_url ?? undefined,
-  allowLateSubmission: r.allow_late_submission ?? undefined,
-  latePenaltyPerDay: r.late_penalty_per_day !== null && r.late_penalty_per_day !== undefined
-    ? Number(r.late_penalty_per_day)
-    : undefined,
-  isAnswerKeyLocked: r.is_answer_key_locked ?? undefined,
-  questions: r.questions ?? undefined,
-  createdAt: r.created_at,
-});
-
-const toSubmissionRow = (s: Submission) => ({
-  id: s.id,
-  assignment_id: s.assignmentId,
-  student_id: s.studentId,
-  student_name: s.studentName,
-  student_nis: s.studentNis || '',
-  status: s.status,
-  submitted_at: s.submittedAt ?? null,
-  is_late: Boolean(s.isLate),
-  photo_answer_url: s.photoAnswerUrl ?? null,
-  compressed_size_kb: s.compressedSizeKb ?? null,
-  original_size_mb: s.originalSizeMb ?? null,
-  text_content: s.textContent ?? null,
-  selected_answers: s.selectedAnswers ?? null,
-  attachment_urls: s.attachmentUrls ?? null,
-  group_id: s.groupId ?? null,
-  group_name: s.groupName ?? null,
-  group_members: s.groupMembers ?? null,
-  score: s.score ?? null,
-  teacher_feedback: s.teacherFeedback ?? null,
-  graded_at: s.gradedAt ?? null,
-  graded_by_id: s.gradedById ?? null,
-  is_remedial: Boolean(s.isRemedial),
-  remedial_score: s.remedialScore ?? null,
-});
-
-const fromSubmissionRow = (r: any): Submission => ({
-  id: r.id,
-  assignmentId: r.assignment_id,
-  studentId: r.student_id,
-  studentName: r.student_name,
-  studentNis: r.student_nis || '',
-  status: r.status,
-  submittedAt: r.submitted_at ?? undefined,
-  isLate: r.is_late ?? undefined,
-  photoAnswerUrl: r.photo_answer_url ?? undefined,
-  compressedSizeKb: r.compressed_size_kb !== null && r.compressed_size_kb !== undefined
-    ? Number(r.compressed_size_kb)
-    : undefined,
-  originalSizeMb: r.original_size_mb !== null && r.original_size_mb !== undefined
-    ? Number(r.original_size_mb)
-    : undefined,
-  textContent: r.text_content ?? undefined,
-  selectedAnswers: r.selected_answers ?? undefined,
-  attachmentUrls: r.attachment_urls ?? undefined,
-  groupId: r.group_id ?? undefined,
-  groupName: r.group_name ?? undefined,
-  groupMembers: r.group_members ?? undefined,
-  score: r.score !== null && r.score !== undefined ? Number(r.score) : undefined,
-  teacherFeedback: r.teacher_feedback ?? undefined,
-  gradedAt: r.graded_at ?? undefined,
-  gradedById: r.graded_by_id ?? undefined,
-  isRemedial: r.is_remedial ?? undefined,
-  remedialScore: r.remedial_score !== null && r.remedial_score !== undefined
-    ? Number(r.remedial_score)
-    : undefined,
-});
-
-const toGradebookRow = (g: GradebookEntry) => ({
-  id: g.id,
-  student_id: g.studentId,
-  student_name: g.studentName,
-  student_nis: g.studentNis || '',
-  class_id: g.classId,
-  subject_id: g.subjectId,
-  subject_name: g.subjectName,
-  assignment_id: g.assignmentId,
-  assignment_title: g.assignmentTitle,
-  task_category: g.taskCategory,
-  score: g.score,
-  is_auto_synced: g.isAutoSynced,
-  synced_at: g.syncedAt,
-  assessment_type: g.assessmentType ?? null,
-  learning_objective: g.learningObjective ?? null,
-});
-
-const fromGradebookRow = (r: any): GradebookEntry => ({
-  id: r.id,
-  studentId: r.student_id,
-  studentName: r.student_name,
-  studentNis: r.student_nis || '',
-  classId: r.class_id,
-  subjectId: r.subject_id,
-  subjectName: r.subject_name,
-  assignmentId: r.assignment_id,
-  assignmentTitle: r.assignment_title,
-  taskCategory: r.task_category,
-  score: Number(r.score),
-  isAutoSynced: Boolean(r.is_auto_synced),
-  syncedAt: r.synced_at,
-  assessmentType: r.assessment_type ?? undefined,
-  learningObjective: r.learning_objective ?? undefined,
-});
-
-const toAttendanceRow = (a: AttendanceRecord) => ({
-  id: a.id,
-  date: a.date,
-  period_number: a.periodNumber,
-  subject_id: a.subjectId,
-  subject_name: a.subjectName,
-  class_id: a.classId,
-  student_id: a.studentId,
-  student_name: a.studentName,
-  status: a.status,
-  reason: a.reason ?? null,
-  recorded_by_teacher_id: a.recordedByTeacherId,
-});
-
-const fromAttendanceRow = (r: any): AttendanceRecord => ({
-  id: r.id,
-  date: r.date,
-  periodNumber: Number(r.period_number),
-  subjectId: r.subject_id,
-  subjectName: r.subject_name,
-  classId: r.class_id,
-  studentId: r.student_id,
-  studentName: r.student_name,
-  status: r.status,
-  reason: r.reason ?? undefined,
-  recordedByTeacherId: r.recorded_by_teacher_id,
-});
-
-const toBotAlertRow = (b: BotAttendanceAlert) => ({
-  id: b.id,
-  date: b.date,
-  student_id: b.studentId,
-  student_name: b.studentName,
-  student_class: b.studentClass,
-  total_absences: b.totalAbsences,
-  alpa_count: b.alpaCount,
-  priority: b.priority,
-  details: b.details,
-  follow_up_status: b.followUpStatus,
-  bk_notes: b.bkNotes ?? null,
-  resolved_at: b.resolvedAt ?? null,
-  resolved_by_name: b.resolvedByName ?? null,
-  wa_sent_to_parent: Boolean(b.waSentToParent),
-});
-
-const fromBotAlertRow = (r: any): BotAttendanceAlert => ({
-  id: r.id,
-  date: r.date,
-  studentId: r.student_id,
-  studentName: r.student_name,
-  studentClass: r.student_class,
-  totalAbsences: Number(r.total_absences),
-  alpaCount: Number(r.alpa_count),
-  priority: r.priority,
-  details: r.details || [],
-  followUpStatus: r.follow_up_status,
-  bkNotes: r.bk_notes ?? undefined,
-  resolvedAt: r.resolved_at ?? undefined,
-  resolvedByName: r.resolved_by_name ?? undefined,
-  waSentToParent: Boolean(r.wa_sent_to_parent),
-});
-
-const toWaLogRow = (w: WhatsAppLog) => ({
-  id: w.id,
-  recipient_phone: w.recipientPhone,
-  recipient_name: w.recipientName,
-  student_name: w.studentName,
-  student_nis: w.studentNis || '',
-  class_name: w.className,
-  type: w.type,
-  message: w.message,
-  sent_at: w.sentAt,
-  status: w.status,
-});
-
-const fromWaLogRow = (r: any): WhatsAppLog => ({
-  id: r.id,
-  recipientPhone: r.recipient_phone,
-  recipientName: r.recipient_name,
-  studentName: r.student_name,
-  studentNis: r.student_nis || '',
-  className: r.class_name,
-  type: r.type,
-  message: r.message,
-  sentAt: r.sent_at,
-  status: r.status,
-});
+function makeSlugEmail(name: string, id: string): string {
+  const clean = name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14) || 'user';
+  return `${clean}.${id.toLowerCase()}@sman1kandangan.sch.id`;
+}
 
 // ============================================================================
-// PAGINATED FETCH & CHUNKED UPSERT HELPERS
+// PAGINATED FETCH HELPER
 // ============================================================================
 
 async function fetchAllRows<T>(
   table: string,
-  mapper: (row: any) => T,
   orderColumn?: string,
-  ascending = false
+  ascending = true
 ): Promise<T[]> {
   const pageSize = 1000;
   let from = 0;
-  const results: T[] = [];
+  const rows: T[] = [];
 
   while (true) {
     let query = supabase.from(table).select('*').range(from, from + pageSize - 1);
@@ -344,180 +107,262 @@ async function fetchAllRows<T>(
     if (error) throw error;
     if (!data || data.length === 0) break;
 
-    results.push(...data.map(mapper));
+    rows.push(...(data as T[]));
     if (data.length < pageSize) break;
     from += pageSize;
   }
 
-  return results;
-}
-
-async function upsertInChunks(table: string, rows: Record<string, any>[], chunkSize = 150) {
-  if (rows.length === 0) return;
-  for (let i = 0; i < rows.length; i += chunkSize) {
-    const chunk = rows.slice(i, i + chunkSize);
-    const { error } = await supabase.from(table).upsert(chunk, { onConflict: 'id' });
-    if (error) throw error;
-  }
+  return rows;
 }
 
 // ============================================================================
-// PUBLIC DATABASE OPERATIONS
+// FETCH ALL REAL SCHOOL DATA FROM SUPABASE
 // ============================================================================
 
-export async function checkSchemaAndCount(): Promise<{
-  status: 'READY' | 'NEEDS_SEED' | 'SCHEMA_MISSING' | 'ERROR';
-  message: string;
-}> {
-  try {
-    const { count, error } = await supabase
-      .from('kiliko_users')
-      .select('id', { count: 'exact', head: true });
-
-    if (error) {
-      const msg = error.message || '';
-      if (error.code === 'PGRST205' || msg.includes('Could not find the table') || msg.includes('does not exist')) {
-        return {
-          status: 'SCHEMA_MISSING',
-          message: 'Tabel Kiliko belum dibuat di Supabase. Jalankan file supabase-schema.sql di SQL Editor Supabase.',
-        };
-      }
-      return { status: 'ERROR', message: error.message };
-    }
-
-    if (!count || count === 0) {
-      return {
-        status: 'NEEDS_SEED',
-        message: 'Tabel Supabase siap, belum ada data. Mengisi data awal sekolah...',
-      };
-    }
-
-    return {
-      status: 'READY',
-      message: `Terhubung ke Supabase (${count} akun terdaftar)`,
-    };
-  } catch (err: any) {
-    return {
-      status: 'ERROR',
-      message: err?.message || 'Gagal menghubungi server Supabase',
-    };
-  }
-}
-
-export async function fetchAllFromSupabase(): Promise<SupabaseSnapshot> {
+export async function fetchRealSchoolDataFromSupabase(): Promise<SupabaseRealData> {
   const [
-    users,
-    classes,
-    subjects,
-    assignments,
-    submissions,
-    gradebook,
-    attendance,
-    botAlerts,
-    waLogs,
+    rawSiswa,
+    rawGuru,
+    rawKelas,
+    rawMapel,
+    rawTugas,
+    rawPengumpulan,
+    rawNilai,
+    rawPengaturan,
   ] = await Promise.all([
-    fetchAllRows('kiliko_users', fromUserRow),
-    fetchAllRows('kiliko_classes', fromClassRow),
-    fetchAllRows('kiliko_subjects', fromSubjectRow),
-    fetchAllRows('kiliko_assignments', fromAssignmentRow, 'created_at', false),
-    fetchAllRows('kiliko_submissions', fromSubmissionRow),
-    fetchAllRows('kiliko_gradebook', fromGradebookRow, 'synced_at', false),
-    fetchAllRows('kiliko_attendance', fromAttendanceRow, 'date', false),
-    fetchAllRows('kiliko_bot_alerts', fromBotAlertRow, 'date', false),
-    fetchAllRows('kiliko_wa_logs', fromWaLogRow, 'sent_at', false),
+    fetchAllRows<any>('siswa', 'id_user', true),
+    fetchAllRows<any>('guru', 'id_user', true),
+    fetchAllRows<any>('kelas', 'kelas_id', true),
+    fetchAllRows<any>('mapel', 'mapel_id', true).catch(() => []),
+    fetchAllRows<any>('tugas', 'tugas_id', false).catch(() => []),
+    fetchAllRows<any>('pengumpulan', 'pengumpulan_id', false).catch(() => []),
+    fetchAllRows<any>('nilai', 'nilai_id', false).catch(() => []),
+    fetchAllRows<any>('pengaturan', 'kunci', true).catch(() => []),
   ]);
 
+  const guruById = new Map<string, any>();
+  rawGuru.forEach((g) => guruById.set(g.id_user, g));
+
+  const guruUsers: User[] = rawGuru.map((g) => ({
+    id: g.id_user,
+    name: g.nama,
+    email: g.email || makeSlugEmail(g.nama, g.id_user),
+    identifierNumber: g.id_user,
+    role: mapPeranToRole(g.peran),
+    avatarUrl:
+      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120&auto=format&fit=crop&q=80',
+  }));
+
+  const siswaUsers: User[] = rawSiswa.map((s) => {
+    const isKelas12 = (s.tingkat || '').toUpperCase() === 'XII';
+    const isMale = (s.jenis_kelamin || '').toLowerCase().includes('laki');
+    return {
+      id: s.id_user,
+      name: s.nama,
+      email: makeSlugEmail(s.nama, s.id_user),
+      identifierNumber: s.nisn || s.id_user,
+      role: 'SISWA' as const,
+      classId: s.kelas_id,
+      className: s.kelas_id,
+      // Kelas XII tidak memakai foto karena akan lulus
+      avatarUrl: isKelas12
+        ? undefined
+        : isMale
+        ? 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=120&auto=format&fit=crop&q=80'
+        : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
+    };
+  });
+
+  const siswaById = new Map<string, User>();
+  siswaUsers.forEach((u) => siswaById.set(u.id, u));
+
+  const classes: ClassRoom[] = rawKelas.map((k) => {
+    const wali = k.wali_kelas_id ? guruById.get(k.wali_kelas_id) : undefined;
+    return {
+      id: k.kelas_id,
+      name: k.kelas_id,
+      gradeLevel: parseGradeLevel(k.tingkat),
+      academicYear: k.tahun_ajaran || '2026/2027',
+      semester: (k.semester || '').toLowerCase() === 'genap' ? 2 : 1,
+      homeroomTeacherId: k.wali_kelas_id ?? undefined,
+      homeroomTeacherName: wali?.nama || 'Wali Kelas SMAN 1 Kandangan',
+    };
+  });
+
+  const subjects: Subject[] = rawMapel.map((m, idx) => {
+    const defaultTeacher = guruUsers[idx % Math.max(guruUsers.length, 1)];
+    return {
+      id: m.mapel_id,
+      code: m.mapel_id,
+      name: m.nama_mapel,
+      teacherId: defaultTeacher?.id || 'G-001',
+      teacherName: defaultTeacher?.name || 'Guru Mapel',
+    };
+  });
+
+  const assignments: Assignment[] = rawTugas.map((t) => {
+    const creator = t.dibuat_oleh ? guruById.get(t.dibuat_oleh) : undefined;
+    return {
+      id: t.tugas_id,
+      title: t.judul,
+      description: t.deskripsi || '',
+      type: (t.jenis as TaskType) || 'LKPD_ESAI',
+      category: (t.kategori as TaskCategory) || 'TENGGAT',
+      deadline: t.tenggat || new Date().toISOString(),
+      subjectId: 'sbj-umum',
+      subjectName: 'Mata Pelajaran',
+      classId: classes[0]?.id || 'X-1',
+      className: classes[0]?.name || 'X-1',
+      teacherId: t.dibuat_oleh || guruUsers[0]?.id || 'G-001',
+      teacherName: creator?.nama || guruUsers[0]?.name || 'Guru Mapel',
+      isAnswerKeyLocked: Boolean(t.kunci_terkunci),
+      createdAt: t.tenggat || new Date().toISOString(),
+    };
+  });
+
+  const submissions: Submission[] = rawPengumpulan.map((p) => {
+    const student = siswaById.get(p.siswa_id);
+    return {
+      id: p.pengumpulan_id,
+      assignmentId: p.tugas_id,
+      studentId: p.siswa_id,
+      studentName: student?.name || p.siswa_id,
+      studentNis: student?.identifierNumber || '',
+      status: (p.status as SubmissionStatus) || 'DIKUMPULKAN',
+      submittedAt: p.waktu_kumpul ?? undefined,
+    };
+  });
+
+  const subById = new Map<string, Submission>();
+  submissions.forEach((s) => subById.set(s.id, s));
+
+  const assignmentById = new Map<string, Assignment>();
+  assignments.forEach((a) => assignmentById.set(a.id, a));
+
+  const gradebook: GradebookEntry[] = rawNilai.map((n) => {
+    const linkedSub = n.pengumpulan_id ? subById.get(n.pengumpulan_id) : undefined;
+    const linkedTask = linkedSub ? assignmentById.get(linkedSub.assignmentId) : undefined;
+    if (linkedSub && linkedSub.score === undefined && n.nilai !== null && n.nilai !== undefined) {
+      linkedSub.score = Number(n.nilai);
+      linkedSub.status = 'DINILAI';
+      linkedSub.gradedAt = n.waktu_nilai ?? undefined;
+      linkedSub.gradedById = n.dinilai_oleh ?? undefined;
+    }
+    return {
+      id: n.nilai_id,
+      studentId: linkedSub?.studentId || '',
+      studentName: linkedSub?.studentName || 'Siswa',
+      studentNis: linkedSub?.studentNis || '',
+      classId: n.kelas_id || 'X-1',
+      subjectId: linkedTask?.subjectId || 'sbj-umum',
+      subjectName: linkedTask?.subjectName || 'Mata Pelajaran',
+      assignmentId: linkedSub?.assignmentId || '',
+      assignmentTitle: linkedTask?.title || 'Tugas',
+      taskCategory: linkedTask?.category || 'TENGGAT',
+      score: Number(n.nilai || 0),
+      isAutoSynced: true,
+      syncedAt: n.waktu_nilai || new Date().toISOString(),
+    };
+  });
+
+  const settings: SchoolSetting[] = rawPengaturan.map((p) => ({
+    kunci: p.kunci,
+    nilai: p.nilai,
+    keterangan: p.keterangan ?? undefined,
+  }));
+
   return {
-    users,
+    siswaUsers,
+    guruUsers,
     classes,
     subjects,
     assignments,
     submissions,
     gradebook,
-    attendance,
-    botAlerts,
-    waLogs,
+    settings,
+    totalSiswaCount: siswaUsers.length,
+    totalGuruCount: guruUsers.length,
+    totalKelasCount: classes.length,
   };
 }
 
-export async function seedInitialDataToSupabase(snapshot: SupabaseSnapshot): Promise<void> {
-  await upsertInChunks('kiliko_classes', snapshot.classes.map(toClassRow));
-  await upsertInChunks('kiliko_subjects', snapshot.subjects.map(toSubjectRow));
-  await upsertInChunks('kiliko_users', snapshot.users.map(toUserRow));
-  await upsertInChunks('kiliko_assignments', snapshot.assignments.map(toAssignmentRow));
-  await upsertInChunks('kiliko_submissions', snapshot.submissions.map(toSubmissionRow));
-  await upsertInChunks('kiliko_gradebook', snapshot.gradebook.map(toGradebookRow));
-  await upsertInChunks('kiliko_attendance', snapshot.attendance.map(toAttendanceRow));
-  await upsertInChunks('kiliko_bot_alerts', snapshot.botAlerts.map(toBotAlertRow));
-  await upsertInChunks('kiliko_wa_logs', snapshot.waLogs.map(toWaLogRow));
-}
+// ============================================================================
+// WRITE HELPERS (MATCHING VERIFIED SUPABASE COLUMNS)
+// ============================================================================
 
-export async function resetSupabaseToDefaults(snapshot: SupabaseSnapshot): Promise<void> {
-  const tables = [
-    'kiliko_wa_logs',
-    'kiliko_bot_alerts',
-    'kiliko_attendance',
-    'kiliko_gradebook',
-    'kiliko_submissions',
-    'kiliko_assignments',
-    'kiliko_users',
-    'kiliko_subjects',
-    'kiliko_classes',
-  ];
-
-  for (const table of tables) {
-    const { error } = await supabase.from(table).delete().neq('id', '');
-    if (error) throw error;
-  }
-
-  await seedInitialDataToSupabase(snapshot);
-}
-
-// Individual persistence helpers
-export async function persistAssignment(assignment: Assignment): Promise<void> {
-  const { error } = await supabase
-    .from('kiliko_assignments')
-    .upsert(toAssignmentRow(assignment), { onConflict: 'id' });
-  if (error) console.error('[Supabase] Error saving assignment:', error.message);
-}
-
-export async function persistSubmission(submission: Submission): Promise<void> {
-  const { error } = await supabase
-    .from('kiliko_submissions')
-    .upsert(toSubmissionRow(submission), { onConflict: 'id' });
-  if (error) console.error('[Supabase] Error saving submission:', error.message);
-}
-
-export async function persistGradebookEntries(entries: GradebookEntry[]): Promise<void> {
-  if (entries.length === 0) return;
+export async function persistAssignmentToSupabase(
+  assignment: Assignment,
+  fallbackGuruId: string = 'G-001'
+): Promise<void> {
   try {
-    await upsertInChunks('kiliko_gradebook', entries.map(toGradebookRow));
-  } catch (error: any) {
-    console.error('[Supabase] Error saving gradebook:', error?.message);
+    const teacherId = assignment.teacherId.startsWith('G-')
+      ? assignment.teacherId
+      : fallbackGuruId;
+
+    const { error } = await supabase.from('tugas').upsert(
+      {
+        tugas_id: assignment.id,
+        judul: assignment.title,
+        deskripsi: assignment.description,
+        jenis: assignment.type,
+        kategori: assignment.category,
+        tenggat: assignment.deadline,
+        kunci_terkunci: Boolean(assignment.isAnswerKeyLocked),
+        status: 'Aktif',
+        dibuat_oleh: teacherId,
+      },
+      { onConflict: 'tugas_id' }
+    );
+    if (error) {
+      console.warn('[Supabase] Gagal menyimpan tugas ke tabel tugas:', error.message);
+    }
+  } catch (err) {
+    console.warn('[Supabase] Exception persistAssignment:', err);
   }
 }
 
-export async function persistAttendanceRecords(records: AttendanceRecord[]): Promise<void> {
-  if (records.length === 0) return;
+export async function persistSubmissionToSupabase(submission: Submission): Promise<void> {
   try {
-    await upsertInChunks('kiliko_attendance', records.map(toAttendanceRow));
-  } catch (error: any) {
-    console.error('[Supabase] Error saving attendance:', error?.message);
+    const { error } = await supabase.from('pengumpulan').upsert(
+      {
+        pengumpulan_id: submission.id,
+        tugas_id: submission.assignmentId,
+        siswa_id: submission.studentId,
+        status: submission.status,
+        waktu_kumpul: submission.submittedAt || new Date().toISOString(),
+      },
+      { onConflict: 'pengumpulan_id' }
+    );
+    if (error) {
+      console.warn('[Supabase] Gagal menyimpan pengumpulan ke tabel pengumpulan:', error.message);
+    }
+  } catch (err) {
+    console.warn('[Supabase] Exception persistSubmission:', err);
   }
 }
 
-export async function persistBotAlerts(alerts: BotAttendanceAlert[]): Promise<void> {
-  if (alerts.length === 0) return;
+export async function persistNilaiToSupabase(
+  entry: GradebookEntry,
+  pengumpulanId: string,
+  gradedById: string = 'G-001'
+): Promise<void> {
   try {
-    await upsertInChunks('kiliko_bot_alerts', alerts.map(toBotAlertRow));
-  } catch (error: any) {
-    console.error('[Supabase] Error saving bot alerts:', error?.message);
+    const penilaiId = gradedById.startsWith('G-') ? gradedById : 'G-001';
+    const { error } = await supabase.from('nilai').upsert(
+      {
+        nilai_id: entry.id,
+        pengumpulan_id: pengumpulanId,
+        kelas_id: normalizeClassId(entry.classId),
+        nilai: entry.score,
+        waktu_nilai: entry.syncedAt || new Date().toISOString(),
+        dinilai_oleh: penilaiId,
+      },
+      { onConflict: 'nilai_id' }
+    );
+    if (error) {
+      console.warn('[Supabase] Gagal menyimpan nilai ke tabel nilai:', error.message);
+    }
+  } catch (err) {
+    console.warn('[Supabase] Exception persistNilai:', err);
   }
-}
-
-export async function persistWaLog(log: WhatsAppLog): Promise<void> {
-  const { error } = await supabase
-    .from('kiliko_wa_logs')
-    .upsert(toWaLogRow(log), { onConflict: 'id' });
-  if (error) console.error('[Supabase] Error saving WA log:', error.message);
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UserCheck, MessageSquare, Phone, BarChart2, CheckCheck, CheckCircle2, Send } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { createDeadlineReminderWaNotification } from '../../services/whatsappGateway';
@@ -7,7 +7,13 @@ export const WaliKelasDashboardView: React.FC = () => {
   const { users, classes, assignments, submissions, botAlerts, waLogs, sendWhatsAppMessage } = useApp();
 
   const [activeTab, setActiveTab] = useState<'monitoring' | 'wa-logs'>('monitoring');
-  const [selectedClassId, setSelectedClassId] = useState<string>('cls-x-1');
+  const [selectedClassId, setSelectedClassId] = useState<string>(classes[0]?.id || 'X-1');
+
+  useEffect(() => {
+    if (classes.length > 0 && !classes.some((c) => c.id === selectedClassId)) {
+      setSelectedClassId(classes[0].id);
+    }
+  }, [classes, selectedClassId]);
 
   const selectedClass = classes.find((c) => c.id === selectedClassId) || classes[0];
 

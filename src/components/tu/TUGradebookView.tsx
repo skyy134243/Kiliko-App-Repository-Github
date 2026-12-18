@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BarChart3, FileSpreadsheet, Zap, X, Download } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -8,6 +8,12 @@ export const TUGradebookView: React.FC = () => {
   const [selectedClassId, setSelectedClassId] = useState<string>(classes[0]?.id || '');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>('ALL');
   const [showRaporModal, setShowRaporModal] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (classes.length > 0 && !classes.some((c) => c.id === selectedClassId)) {
+      setSelectedClassId(classes[0].id);
+    }
+  }, [classes, selectedClassId]);
 
   // Filter gradebook
   const filteredRecords = gradebook.filter((entry) => {
